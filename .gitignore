@@ -33,3 +33,38 @@ static/research/*.csv
 
 # Nested accidental repo clone
 trading-bot/
+# Runtime learning files
+learning_shadow_log.csv
+trade_history.csv
+market_scanner_results_v2.csv
+
+# Candidate/runtime outputs
+top_10_candidates_v2.json
+
+# Research runtime outputs
+static/research/capital_history.csv
+static/research/*history*.jsonl
+static/research/*suggestions*.jsonl
+
+# Shadow runtime logs
+shadow_core_log.csv
+shadow_daytrade_log.csv
+shadow_ipo_log.csv
+
+# Research generated outputs
+static/research/research_cycle_latest.json
+static/research/research_cycle_log.jsonl
+static/research/master_shadow_latest.json
+static/research/shadow_edge_latest.json
+static/research/market_regime_shadow_latest.json
+static/research/stakeholder_latest.json
+static/research/stakeholder_leaderboard.json
+static/research/conviction_latest.json
+static/research/smart_money_latest.json
+
+# Stakeholder runtime data
+data/*.csv
+
+# Python cache
+__pycache__/
+*.pyc
