@@ -1,0 +1,12 @@
+*.sqlite*
+*.db
+*.env
+.env*
+*.pem
+*.key
+__pycache__/
+*.pyc
+transition_state/
+results/
+logs/
+*delivery_status.json

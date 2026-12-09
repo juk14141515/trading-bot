@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Account transition · Ponder Invest AI</title>
+  <link rel="stylesheet" href="{{ url_for('ponder_transition.static', filename='transition.css') }}">
+  <script defer src="{{ url_for('ponder_transition.static', filename='transition.js') }}"></script>
+</head>
+<body data-csrf="{{ csrf }}">
+  <header><a class="brand" href="/command/overview">Ponder <span>INVEST AI</span></a><strong class="badge">OBSERVE ONLY</strong><a href="/logout">Sign out</a></header>
+  <nav aria-label="Workspaces"><a href="/command/overview">Overview</a><a href="/command/paper">Paper Trading</a><a href="/command/research">Research</a><a href="/command/compute">Compute</a><a href="/command/system">System</a><a href="/command/settings">Settings</a><a href="/command/transition" aria-current="page">Account transition</a></nav>
+  <main>
+    <div class="title"><div><p class="eyebrow">ACCOUNT TRANSITION</p><h1>Observe first. Launch separately.</h1><p>Live account monitoring, preserved research and independent strategy development.</p></div><span class="badge amber">Execution disabled</span></div>
+    <p id="connection" role="status" aria-live="polite">Loading source status…</p>
+    <section class="grid metrics" aria-label="Current account">
+      <article><h2>Account equity</h2><strong id="equity">Unavailable</strong><p>Pinned Alpaca account only</p></article>
+      <article><h2>Cash</h2><strong id="cash">Unavailable</strong><p>Not the planned deposit</p></article>
+      <article><h2>Open positions</h2><strong id="position-count">Unknown</strong><p>All reported asset classes</p></article>
+      <article><h2>Funding intent</h2><strong>$500</strong><p>Planned only · not a balance or risk approval</p></article>
+    </section>
+    <section class="panel"><div class="section-title"><h2>Positions &amp; open orders</h2><span id="account-mode" class="badge">Unverified account</span></div><p>Paper positions are not moved or relabelled. New-account history begins with that account’s actual broker records.</p><div class="table-wrap"><table><caption>Current broker positions</caption><thead><tr><th>Symbol</th><th>Asset class</th><th>Side</th><th>Quantity</th><th>Market value</th><th>Unrealized P/L</th></tr></thead><tbody id="positions"><tr><td colspan="6">Awaiting verified account data.</td></tr></tbody></table></div><p id="orders">Open orders unknown.</p></section>
+    <section class="grid split">
+      <article class="panel"><div class="section-title"><h2>Strategy lab</h2><button id="run-lab" type="button">Run research</button></div><p id="lab-status">No completed run loaded.</p><p>Trend, breakout and mean-reversion candidates. Chronological validation, a separate holdout, modeled costs and dated loss notes. No automatic promotion.</p><div id="studies"></div><p id="job-status" role="status" aria-live="polite"></p></article>
+      <article class="panel"><h2>Gathered research</h2><p>Existing research stays available independently of the new API account. Legacy outcome fields are not treated as verified fills or tradable returns.</p><ul id="datasets"><li>Awaiting research inventory.</li></ul></article>
+    </section>
+    <section class="panel"><h2>Before the next step</h2><ul><li>Verify the separate live credentials and pin the account identity.</li><li>Review the watchdog hold, source freshness and exact proposed execution release.</li><li>Approve financial limits and activation separately. This workspace cannot place orders.</li></ul><p id="source-times">Source timestamps unavailable.</p><p class="muted">Data updates every 15 seconds while this tab is visible. This is periodic observation, not a tick stream or guaranteed loss protection.</p></section>
+    <p><a href="/command/transition/api/research/report">Download the research evidence report (JSON)</a></p>
+  </main>
+</body>
+</html>
