@@ -1,0 +1,26 @@
+[Unit]
+Description=Ponder isolated strategy research queue (no network or execution)
+
+[Service]
+Type=oneshot
+User=ubuntu
+WorkingDirectory=/home/ubuntu/trading-bot
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONPATH=/home/ubuntu/trading-bot/new_ponder_site/command_center
+ExecStart=/home/ubuntu/trading-bot/venv/bin/python -B -m ponder_transition.lab_worker --root /home/ubuntu/trading-bot/transition_state/lab --project /home/ubuntu/trading-bot
+UMask=0077
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=true
+PrivateNetwork=true
+RestrictAddressFamilies=AF_UNIX
+IPAddressDeny=any
+ReadWritePaths=/home/ubuntu/trading-bot/transition_state/lab
+ReadOnlyPaths=/home/ubuntu/trading-bot/transition_state/lab/data /home/ubuntu/trading-bot/transition_state/lab/lab.json /home/ubuntu/trading-bot/transition_state/lab/datasets.json
+InaccessiblePaths=-/home/ubuntu/.ssh -/home/ubuntu/.aws -/home/ubuntu/trading-bot/.env -/etc/ponder-transition
+TimeoutStartSec=300
+MemoryMax=384M
+CPUQuota=60%
+Nice=10
+

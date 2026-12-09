@@ -1,0 +1,23 @@
+[Unit]
+Description=Ponder account observer (GET only, no execution)
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+WorkingDirectory=/home/ubuntu/trading-bot
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONPATH=/home/ubuntu/trading-bot/new_ponder_site/command_center
+EnvironmentFile=-/etc/ponder-transition/live-data.env
+ExecStart=/home/ubuntu/trading-bot/venv/bin/python -B -m ponder_transition.monitor_worker --root /home/ubuntu/trading-bot/transition_state
+UMask=0077
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=true
+ReadWritePaths=/home/ubuntu/trading-bot/transition_state/account
+InaccessiblePaths=-/home/ubuntu/.ssh -/home/ubuntu/trading-bot/.env
+TimeoutStartSec=85
+MemoryMax=192M
+CPUQuota=30%
+
