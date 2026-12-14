@@ -1,0 +1,13 @@
+.research-lab-card { border: 1px solid #6e48a8; margin-bottom: 20px; }
+.research-lab-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.research-lab-heading h2 { margin: 4px 0 12px; }
+.research-lab-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 16px 0; }
+.research-lab-metrics > div { background: #15121e; border: 1px solid #3d334f; padding: 14px; border-radius: 10px; }
+.research-lab-metrics span { display: block; color: #bcb4cc; font-size: .85rem; margin-bottom: 6px; }
+.research-lab-metrics strong { display: block; color: #f0eafb; overflow-wrap: anywhere; }
+.research-lab-actions, .research-lab-links { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 0; }
+.research-lab-actions button { background: #251b38; color: #f0eafb; border: 1px solid #8b65b6; padding: 10px 15px; border-radius: 8px; cursor: pointer; }
+.research-lab-actions button:disabled { opacity: .5; cursor: not-allowed; }
+.research-lab-actions button:focus-visible, .research-lab-card a:focus-visible { outline: 3px solid #c4a5f3; outline-offset: 3px; }
+.research-lab-links a { color: #cfb3f2; text-decoration: underline; }
+@media (max-width: 650px) { .research-lab-metrics { grid-template-columns: 1fr; } .research-lab-actions button { flex: 1 1 42%; } }

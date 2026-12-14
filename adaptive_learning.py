@@ -141,7 +141,9 @@ def apply_adaptive_score(symbol, base_score):
     if summary["profit_factor"] >= 1.4 and summary["win_rate"] >= 55:
         adjustment += 4
         reasons.append("global system performing well")
-    elif summary["profit_factor"] < 0.9 or summary["win_rate"] < 45:
+    elif summary["trade_count"] >= MIN_TRADES_TO_ADAPT and (
+        summary["profit_factor"] < 0.9
+    ):
         adjustment -= 6
         reasons.append("global system underperforming")
 

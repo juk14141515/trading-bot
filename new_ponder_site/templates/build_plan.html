@@ -1,8 +1,10 @@
 {% extends "base.html" %}
 {% block content %}
+{% include "studio_header.html" %}
+<div class="studio-page">
 <header class="page-head">
   <div>
-    <h1>Ponder Build Plan</h1>
+    <div class="legacy-page-title">Ponder Build Plan</div>
     <p class="muted">A stable roadmap for adding the rest of the planned options without turning the dashboard into clutter.</p>
   </div>
   <div class="status-pill">Research-first</div>
@@ -84,4 +86,5 @@ async function copyCloudHandoff(){
   alert('Cloud handoff copied.');
 }
 </script>
+</div>
 {% endblock %}

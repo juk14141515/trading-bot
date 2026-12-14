@@ -2,6 +2,46 @@
 log.txt
 __pycache__/
 *.pyc
+
+# Server credentials and local recovery material
+.env.*
+.ponder*
+.paper_switch_site_backups/
+.feed_health_backup_*/
+*.secret
+*.pem
+*.key
+
+# Operational state is private and belongs in recovery snapshots, not Git
+/*.lock
+/*.sqlite*
+/WATCHDOG_ENTRY_HOLD.json
+/SERVICE_ENTRY_HOLD.json
+/allocated_risk_state.json*
+/allocation_baseline.json
+/daily_risk_state.json
+/pilot_*.json
+/push_delivery_status.json
+/trailing_state.json
+/command_center_data/
+/logs/
+/operations_test_data/
+/paper_switch_data/
+/research_data/
+/switching_tracker_data/
+/transition_state/
+
+# Local staging copies and timestamped backups
+*.bak-*
+*.diagnostics-backup-*
+*.os-advisory-backup-*
+/paper_auto_switch_*/
+/paper_release_*/
+/ui_backup_*/
+/ui_stage_*/
+/ui_v2_backup_*/
+/ui_v2_stage_*/
+/ponder_runtime_repair.patch
 # local artifacts
 *.log
 __pycache__/
@@ -15,3 +55,56 @@ bot_status.json
 
 # Research outputs
 static/research/*.json
+
+# Local backups / secrets
+*.bak
+*.backup_*
+backups/
+.ponder_dashboard_secret_key
+
+# Runtime/generated trading data
+learning_shadow_log.csv
+market_scanner_results_v2.csv
+trade_history.csv
+top_10_candidates_v2.json
+static/research/*.json
+static/research/*.jsonl
+static/research/*.csv
+
+# Nested accidental repo clone
+trading-bot/
+# Runtime learning files
+learning_shadow_log.csv
+trade_history.csv
+market_scanner_results_v2.csv
+
+# Candidate/runtime outputs
+top_10_candidates_v2.json
+
+# Research runtime outputs
+static/research/capital_history.csv
+static/research/*history*.jsonl
+static/research/*suggestions*.jsonl
+
+# Shadow runtime logs
+shadow_core_log.csv
+shadow_daytrade_log.csv
+shadow_ipo_log.csv
+
+# Research generated outputs
+static/research/research_cycle_latest.json
+static/research/research_cycle_log.jsonl
+static/research/master_shadow_latest.json
+static/research/shadow_edge_latest.json
+static/research/market_regime_shadow_latest.json
+static/research/stakeholder_latest.json
+static/research/stakeholder_leaderboard.json
+static/research/conviction_latest.json
+static/research/smart_money_latest.json
+
+# Stakeholder runtime data
+data/*.csv
+
+# Python cache
+__pycache__/
+*.pyc

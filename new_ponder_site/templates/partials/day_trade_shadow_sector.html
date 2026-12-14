@@ -1,0 +1,145 @@
+{% set sector = day_trade_shadow if day_trade_shadow is mapping else {} %}
+{% set outcomes = day_trade_outcomes if day_trade_outcomes is mapping else {} %}
+{% set safety = sector.get("safety", {}) if sector.get("safety", {}) is mapping else {} %}
+{% set limits = sector.get("operating_limits", {}) if sector.get("operating_limits", {}) is mapping else {} %}
+{% set plans = sector.get("new_shadow_signals", []) or [] %}
+{% set summary = outcomes.get("summary", {}) if outcomes.get("summary", {}) is mapping else {} %}
+{% set outcome_rows = outcomes.get("outcomes", outcomes.get("evaluated_outcomes", outcomes.get("records", []))) or [] %}
+{% set market_open = sector.get("market_open", false) %}
+{% set orders_off = not safety.get("orders_enabled", false) and not safety.get("paper_orders_enabled", false) and not safety.get("real_orders_enabled", false) %}
+{% set evaluated_count = summary.get("evaluated", summary.get("evaluated_count", summary.get("total_evaluated", 0))) %}
+{% set pending_count = summary.get("pending", summary.get("pending_count", summary.get("total_pending", 0))) %}
+
+<section class="research-panel day-trade-shadow-panel command-mode adhd-mode compact-mode deep-mode graphs-mode" aria-labelledby="day-trade-shadow-title">
+  <div class="card-head">
+    <div>
+      <div class="eyebrow">Separate research lab</div>
+      <h2 id="day-trade-shadow-title">High-Risk Intraday Shadow</h2>
+      <p class="muted">Short-horizon observation plans only. This module cannot submit paper or real orders.</p>
+    </div>
+    <span class="status-pill {{ 'pill-good' if orders_off else 'pill-risk' }}">
+      {{ "SHADOW ONLY · NO ORDERS" if orders_off else "SAFETY REVIEW REQUIRED" }}
+    </span>
+  </div>
+
+  {% if sector %}
+    <div class="day-trade-statusline">
+      <span class="status-dot {{ 'good' if market_open else 'warn' }}"></span>
+      <strong>{{ "Market open: observing eligible setups" if market_open else "Market closed: no new intraday plans" }}</strong>
+      <span>{{ sector.get("market_regime", "Regime not reported") }}</span>
+      <span>{{ sector.get("scanner_trade_ready_count", 0) }} scanner candidates</span>
+      <span>{{ sector.get("updated_at", "Not yet refreshed") }}</span>
+    </div>
+
+    <div class="day-trade-kpis">
+      <div>
+        <span>New plans</span>
+        <strong>{{ plans | length }}</strong>
+      </div>
+      <div>
+        <span>Evaluated</span>
+        <strong>{{ evaluated_count }}</strong>
+      </div>
+      <div>
+        <span>Pending</span>
+        <strong>{{ pending_count }}</strong>
+      </div>
+      <div>
+        <span>Max hold</span>
+        <strong>{{ limits.get("max_hold_minutes", "n/a") }}m</strong>
+      </div>
+      <div>
+        <span>Reference target</span>
+        <strong>+{{ limits.get("reference_target_pct", "n/a") }}%</strong>
+      </div>
+      <div>
+        <span>Reference stop</span>
+        <strong>{{ limits.get("reference_stop_pct", "n/a") }}%</strong>
+      </div>
+    </div>
+
+    <div class="day-trade-safety-note">
+      <strong>Safety lock:</strong>
+      broker API {{ "not called" if not safety.get("broker_api_called", false) else "reported" }},
+      paper orders {{ "off" if not safety.get("paper_orders_enabled", false) else "on" }},
+      real orders {{ "off" if not safety.get("real_orders_enabled", false) else "on" }},
+      personal-cash actions {{ "off" if not safety.get("personal_cash_action_allowed", false) else "on" }}.
+    </div>
+
+    <h3>Current Shadow Plans</h3>
+    {% if plans %}
+      <div class="day-trade-plan-grid">
+        {% for plan in plans[:8] %}
+          {% set score = plan.get("final_score", plan.get("score", "n/a")) %}
+          {% set ref_price = plan.get("reference_price", plan.get("entry_price", plan.get("price", "n/a"))) %}
+          {% set stop = plan.get("reference_stop_price", plan.get("stop_price", "n/a")) %}
+          {% set target = plan.get("reference_target_price", plan.get("target_price", "n/a")) %}
+          {% set expires = plan.get("expires_at", plan.get("due_at", plan.get("evaluation_due_at", "not reported"))) %}
+          <article class="day-trade-plan">
+            <div class="day-trade-plan-head">
+              <strong>{{ plan.get("symbol", "UNKNOWN") }}</strong>
+              <span class="status-pill pill-risk">HIGH RISK</span>
+            </div>
+            <dl>
+              <div><dt>Score</dt><dd>{{ score }}</dd></div>
+              <div><dt>Reference</dt><dd>{{ ref_price }}</dd></div>
+              <div><dt>Stop</dt><dd>{{ stop }}</dd></div>
+              <div><dt>Target</dt><dd>{{ target }}</dd></div>
+            </dl>
+            <p>{{ plan.get("reason", plan.get("summary", plan.get("thesis", "No plan rationale reported."))) }}</p>
+            <small>Evaluation due: {{ expires }}</small>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <strong>No intraday shadow plans right now.</strong><br>
+        {{ sector.get("skipped", ["The sector will create observation plans only when market, score, and cooldown gates allow it."]) | join(" ") }}
+      </div>
+    {% endif %}
+
+    <h3>Outcome Ledger</h3>
+    {% if outcome_rows %}
+      <div class="table-wrap">
+        <table class="day-trade-outcomes-table">
+          <thead>
+            <tr>
+              <th>Symbol</th>
+              <th>Horizon</th>
+              <th>Result</th>
+              <th>Return</th>
+              <th>Evaluated at</th>
+              <th>Note</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in outcome_rows[:16] %}
+              <tr>
+                <td><strong>{{ row.get("symbol", row.get("ticker", "unknown")) }}</strong></td>
+                <td>{{ row.get("horizon", row.get("horizon_minutes", "n/a")) }}</td>
+                <td>{{ row.get("result", row.get("outcome", row.get("status", "pending"))) }}</td>
+                <td>{{ row.get("return_pct", row.get("return", row.get("change_pct", "n/a"))) }}</td>
+                <td>{{ row.get("evaluated_at", row.get("timestamp", "not reported")) }}</td>
+                <td>{{ row.get("reason", row.get("note", "No note reported.")) }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <strong>Outcome ledger is waiting for its first eligible plans.</strong><br>
+        Evaluations will appear after the configured 30-, 60-, and 120-minute horizons.
+      </div>
+    {% endif %}
+
+    <details class="day-trade-raw">
+      <summary>Raw intraday shadow sector data</summary>
+      <pre>{{ sector | tojson(indent=2) }}</pre>
+    </details>
+  {% else %}
+    <div class="empty-state">
+      Intraday shadow-sector data is not available yet. Expected static/research/day_trade_shadow_sector_latest.json.
+    </div>
+  {% endif %}
+</section>

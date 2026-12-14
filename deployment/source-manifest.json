@@ -1,0 +1,342 @@
+{
+  "deployment/research-control/entry.py": {
+    "source": "/opt/ponder-research-control/entry.py",
+    "sha256": "bc3d599d3e5e724134460a0b07123fc363f6f997c1798cdaa3d60a74babcd45a"
+  },
+  "deployment/research-control/data_protocol.py": {
+    "source": "/opt/ponder-research-control/data_protocol.py",
+    "sha256": "4280783cb4100b902945e8527af78d20620893f63c170eefd82e313ab2f765f5"
+  },
+  "deployment/research-control/remote_protocol.py": {
+    "source": "/opt/ponder-research-control/remote_protocol.py",
+    "sha256": "c7c38c305f0e9f37f4dd4198c09ac06a2950f90f8b526c0854586fb860ac86d2"
+  },
+  "deployment/research-control/remote_gateway.py": {
+    "source": "/opt/ponder-research-control/remote_gateway.py",
+    "sha256": "5766c2a3f75c9fb5756b75dc18bc0facc0a2c6712b842582c24610dbfb85b1a7"
+  },
+  "deployment/research-control/remote_views.py": {
+    "source": "/opt/ponder-research-control/remote_views.py",
+    "sha256": "d2af92c3d34edaa050eee191011a4b3529814d6385b535e0cdaaf66fd105c077"
+  },
+  "deployment/research-control/monitor_protocol.py": {
+    "source": "/opt/ponder-research-control/monitor_protocol.py",
+    "sha256": "75e76533e6a0192026e07246dc10659ba195ae8f352c5db87c1af1309bd1c1d4"
+  },
+  "deployment/watchdog/notify_watchdog.py": {
+    "source": "/opt/ponder-watchdog/notify_watchdog.py",
+    "sha256": "4db9bb4f19e12a33a82714d83d2c649cdc1165b03ce6f1455bb4ce5ba7a0f5a2"
+  },
+  "deployment/watchdog/smart_control.py": {
+    "source": "/opt/ponder-watchdog/smart_control.py",
+    "sha256": "00ccc97e4bdd0c05f6cc5096e42421bcc497a9d12cf9a3b6b25d528f72715108"
+  },
+  "deployment/watchdog/service_runner.py": {
+    "source": "/opt/ponder-watchdog/service_runner.py",
+    "sha256": "548a13ccfcc143be3af17251ce12cbd96c16f321737f036985a76138154a37e6"
+  },
+  "deployment/watchdog/watchdog_channels.py": {
+    "source": "/opt/ponder-watchdog/watchdog_channels.py",
+    "sha256": "61a25dc51870378c03577b64399efcd5232c63b821e6fd3f5798d0e6431a0b04"
+  },
+  "deployment/watchdog/notification_delivery.py": {
+    "source": "/opt/ponder-watchdog/notification_delivery.py",
+    "sha256": "c2a77da9a2244187a22215ffd43154b33e603539bce6a286ad91b47c465d23a3"
+  },
+  "deployment/watchdog/watchdog.py": {
+    "source": "/opt/ponder-watchdog/watchdog.py",
+    "sha256": "32436779a1fce7cfc59e632460e6d0349dd39db2667139e9c3b42131905d34ca"
+  },
+  "deployment/research-data/export_data.py": {
+    "source": "/opt/ponder-research-data/export_data.py",
+    "sha256": "9146e955259f6a48ba35ef04690dd06392cbaa85c881ea2372d783df29feed7e"
+  },
+  "deployment/research-data/data_protocol.py": {
+    "source": "/opt/ponder-research-data/data_protocol.py",
+    "sha256": "4280783cb4100b902945e8527af78d20620893f63c170eefd82e313ab2f765f5"
+  },
+  "deployment/research-data/builtin_scanner.py": {
+    "source": "/opt/ponder-research-data/builtin_scanner.py",
+    "sha256": "eb270d0c57c278355acac93ced6fb1368fd8426aa1108f3304ebef72b8d61bd1"
+  },
+  "deployment/ponder-live/ponder_live/evidence.py": {
+    "source": "/home/ubuntu/ponder-live/ponder_live/evidence.py",
+    "sha256": "826bfeb1fc096059fb324ad58f7d78ae43c78f82ca3c39734f567ce4182d633f"
+  },
+  "deployment/ponder-live/ponder_live/dataset.py": {
+    "source": "/home/ubuntu/ponder-live/ponder_live/dataset.py",
+    "sha256": "528266831932d10ab602f085fcef845e2b1ee3acccc728aa3cf2fb4112cbf3d3"
+  },
+  "deployment/ponder-live/ponder_live/digest.py": {
+    "source": "/home/ubuntu/ponder-live/ponder_live/digest.py",
+    "sha256": "aea7b8e548b88338c08ca86e00862740364f137f8709d5b37a854c9934c6ccba"
+  },
+  "deployment/ponder-live/ponder_live/stop_study.py": {
+    "source": "/home/ubuntu/ponder-live/ponder_live/stop_study.py",
+    "sha256": "79944af9ae1db800502ae01fc686b07622922415ee30d0e9c412ac27a6a19661"
+  },
+  "deployment/ponder-live/ponder_live/util.py": {
+    "source": "/home/ubuntu/ponder-live/ponder_live/util.py",
+    "sha256": "eb645e483e0e8801724da0faab891b0947880ba38183daf39c69d1d8ab8dce63"
+  },
+  "deployment/ponder-live/ponder_live/broker.py": {
+    "source": "/home/ubuntu/ponder-live/ponder_live/broker.py",
+    "sha256": "9cca6feb444e43aa41d3ce63b757c334f36cefc09dbc6468336981e52294e50a"
+  },
+  "deployment/ponder-live/ponder_live/replay.py": {
+    "source": "/home/ubuntu/ponder-live/ponder_live/replay.py",
+    "sha256": "71f51baf92b00901b933be62d2043493ed5bffa894cb57161d0bf6f4f09804de"
+  },
+  "deployment/ponder-live/ponder_live/notify.py": {
+    "source": "/home/ubuntu/ponder-live/ponder_live/notify.py",
+    "sha256": "4692780caf6269f81a885c5ea7423f1812aa69193d7c7dc54167bffb78191d7d"
+  },
+  "deployment/ponder-live/ponder_live/intents.py": {
+    "source": "/home/ubuntu/ponder-live/ponder_live/intents.py",
+    "sha256": "3c1d3cb45c8023811ce66148a383e954da68c518a133f7d0ea46f877e58b2fd6"
+  },
+  "deployment/ponder-live/ponder_live/health.py": {
+    "source": "/home/ubuntu/ponder-live/ponder_live/health.py",
+    "sha256": "a8b4d60e689cce01bd364a28894c1e49e4b3dbff3aa143b006cb569cd461cab4"
+  },
+  "deployment/ponder-live/ponder_live/__init__.py": {
+    "source": "/home/ubuntu/ponder-live/ponder_live/__init__.py",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "deployment/ponder-live/ponder_live/paper_compare.py": {
+    "source": "/home/ubuntu/ponder-live/ponder_live/paper_compare.py",
+    "sha256": "209ab488a2e228bcb230e497224ef15b223972604bbaaac5a508b5185caea420"
+  },
+  "deployment/ponder-live/ponder_live/dryrun.py": {
+    "source": "/home/ubuntu/ponder-live/ponder_live/dryrun.py",
+    "sha256": "31bfdcd78307bd2701fb35dbabfa854bbfb76d9fbe3179cb444bab3ffdec45d8"
+  },
+  "deployment/ponder-live/ponder_live/signals.py": {
+    "source": "/home/ubuntu/ponder-live/ponder_live/signals.py",
+    "sha256": "507718ca9757857f9ccb88291b99f736d67f10719402cfdfd85a52cf22a1e7a4"
+  },
+  "deployment/ponder-live/ponder_live/risk.py": {
+    "source": "/home/ubuntu/ponder-live/ponder_live/risk.py",
+    "sha256": "9879dd2f1ccf7241fcac388e7842365c68bb5ebce6d994ae4b7a51bdc097b435"
+  },
+  "deployment/ponder-live/ponder_live/engine.py": {
+    "source": "/home/ubuntu/ponder-live/ponder_live/engine.py",
+    "sha256": "c2bf79271748bd35e7b04b1ddc969b9848e87dcbbd35f17ad784bcce1315b76f"
+  },
+  "deployment/ponder-live/ponder_live/web.py": {
+    "source": "/home/ubuntu/ponder-live/ponder_live/web.py",
+    "sha256": "53062a5737ff31feba69ed2d8c2c0274db98041d0231561a290fdf3aa6bbc4a7"
+  },
+  "deployment/ponder-live/ponder_live/control.py": {
+    "source": "/home/ubuntu/ponder-live/ponder_live/control.py",
+    "sha256": "272041c93647f75785f17f3e90b2fdac37f6627015983e532c1ba1b95d8cd8d1"
+  },
+  "deployment/ponder-live/ponder_live/sizing.py": {
+    "source": "/home/ubuntu/ponder-live/ponder_live/sizing.py",
+    "sha256": "9d8b68f532342d2d8c5f2a2dc04bf7cb6f16571fcaa6596b6f6fd340113b410f"
+  },
+  "deployment/ponder-live/ponder_live/feedcheck.py": {
+    "source": "/home/ubuntu/ponder-live/ponder_live/feedcheck.py",
+    "sha256": "15bbb2747634106a7b3b64e6bd78bba7eb1e67eb150f3cbde64f2c82793eb658"
+  },
+  "deployment/ponder-live/ponder_live/fills.py": {
+    "source": "/home/ubuntu/ponder-live/ponder_live/fills.py",
+    "sha256": "59a86afad2d360de8636ba074098f2ae81471e93703736decaf382a454eb6e52"
+  },
+  "deployment/ponder-live/ponder_live/config.py": {
+    "source": "/home/ubuntu/ponder-live/ponder_live/config.py",
+    "sha256": "4f698d882fb05b1366758f2fed97a23af3c9b5dff835c15327c40493b92b95d4"
+  },
+  "deployment/ponder-live/ponder_live/promotion.py": {
+    "source": "/home/ubuntu/ponder-live/ponder_live/promotion.py",
+    "sha256": "418251e1a0783d4dd3a48699fd8ea13ec4aeba175b3dd3da45fcf810fcb06073"
+  },
+  "deployment/ponder-live/ponder_live/watchdog.py": {
+    "source": "/home/ubuntu/ponder-live/ponder_live/watchdog.py",
+    "sha256": "00960d2ffd9fe6dd57ac4e64fbc3418e074ce255e9d6a30f28e528b57352daee"
+  },
+  "deployment/ponder-live/ponder_live/run.py": {
+    "source": "/home/ubuntu/ponder-live/ponder_live/run.py",
+    "sha256": "f4d6030917b23cb3ff250cb5b0d4784efc16f7b404f56c82da0104068b2ac354"
+  },
+  "deployment/ponder-live/ponder_live/tuning.py": {
+    "source": "/home/ubuntu/ponder-live/ponder_live/tuning.py",
+    "sha256": "0a28388eada941909be64501b0bf2f73a253f406d2001483db7c4248b7c87368"
+  },
+  "deployment/ponder-live/tests/test_autonomy.py": {
+    "source": "/home/ubuntu/ponder-live/tests/test_autonomy.py",
+    "sha256": "c174219da80f30079b09d5d36d3f99982a7d653055f84d8de1d7c06a8f6b9bc6"
+  },
+  "deployment/ponder-live/tests/test_tuning.py": {
+    "source": "/home/ubuntu/ponder-live/tests/test_tuning.py",
+    "sha256": "69949bf95fe7b3f11ba9a34b85221aba37ea612cdec92257d44e410573b6b4f1"
+  },
+  "deployment/ponder-live/tests/test_promotion_fills.py": {
+    "source": "/home/ubuntu/ponder-live/tests/test_promotion_fills.py",
+    "sha256": "e7dd3864b92a0ad5ec3d35af6fbc1542e67ca99b975acae08b84b8999e9d2807"
+  },
+  "deployment/ponder-live/tests/test_feedcheck.py": {
+    "source": "/home/ubuntu/ponder-live/tests/test_feedcheck.py",
+    "sha256": "8ceaaeffcb92cb99adc0b9f6100809e2b04ede91ab2dbddf24d7dbabb8b30fb5"
+  },
+  "deployment/ponder-live/tests/__init__.py": {
+    "source": "/home/ubuntu/ponder-live/tests/__init__.py",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "deployment/ponder-live/tests/test_web.py": {
+    "source": "/home/ubuntu/ponder-live/tests/test_web.py",
+    "sha256": "eadb51ea4d627d718d9dfca94547e48df36aa1fbfa0e693da6e1b7598e2f5355"
+  },
+  "deployment/ponder-live/tests/test_dataset.py": {
+    "source": "/home/ubuntu/ponder-live/tests/test_dataset.py",
+    "sha256": "e1fa9ac121b6505b4010b20497fc455b5a33c3b04b8719aa151332cdfe4ba8ae"
+  },
+  "deployment/ponder-live/tests/test_ramp.py": {
+    "source": "/home/ubuntu/ponder-live/tests/test_ramp.py",
+    "sha256": "2453de73d30022a4c678753a0b4fb6e0e0ba7b01f88373794643bf74ff871166"
+  },
+  "deployment/ponder-live/tests/test_live.py": {
+    "source": "/home/ubuntu/ponder-live/tests/test_live.py",
+    "sha256": "f97c9c940022232ab7850136350cbafa4bdb0b7d784e7704dbe4b9e1a3cc4974"
+  },
+  "deployment/windows/desktop-monitor/pc_monitor.py": {
+    "source": "Ponder-Desktop-Monitor-v1.zip:pc_monitor.py",
+    "sha256": "a781db249242410993d3daa2d95d56ca5c39dd96e71a84536a1a638a6930e34d"
+  },
+  "deployment/windows/desktop-monitor/gpu_research.py": {
+    "source": "Ponder-Desktop-Monitor-v1.zip:gpu_research.py",
+    "sha256": "fbfe08a404344426004253c5abd584219a431a82feb0471cc3725040ab563979"
+  },
+  "deployment/windows/desktop-monitor/Start-Desktop-Monitor.ps1": {
+    "source": "Ponder-Desktop-Monitor-v1.zip:Start-Desktop-Monitor.ps1",
+    "sha256": "2a43c4fdb1bada149728c4852ae249906ba96f080dffb58ed03a7b16ee917dc3"
+  },
+  "deployment/windows/desktop-monitor/synthetic-gpu-job.json": {
+    "source": "Ponder-Desktop-Monitor-v1.zip:synthetic-gpu-job.json",
+    "sha256": "df90d86842b3eec42dc444d88309b13b085c4467cf8ea2e7b3f55c9f001310b8"
+  },
+  "deployment/windows/desktop-monitor/README.md": {
+    "source": "Ponder-Desktop-Monitor-v1.zip:README.md",
+    "sha256": "748bec60461be0dd1df3c0985ffd8d8dde6c7dd054a899466186a66520888004"
+  },
+  "deployment/windows/research-sessions/README.md": {
+    "source": "Ponder-Research-Sessions-Prepared.zip:README.md",
+    "sha256": "c655903bb99de3ac66af81e17e8fee42d49ee60451326f6693e1da602e44c674"
+  },
+  "deployment/windows/research-sessions/desktop/gpu_research.py": {
+    "source": "Ponder-Research-Sessions-Prepared.zip:desktop/gpu_research.py",
+    "sha256": "fbfe08a404344426004253c5abd584219a431a82feb0471cc3725040ab563979"
+  },
+  "deployment/windows/research-sessions/desktop/Install-Session-Upgrade.ps1": {
+    "source": "Ponder-Research-Sessions-Prepared.zip:desktop/Install-Session-Upgrade.ps1",
+    "sha256": "dfea9368d3af8e4b1424d336b99b3b8907b794c9b37dff3836a0f19b4b41607d"
+  },
+  "deployment/windows/research-sessions/desktop/install_session_upgrade.py": {
+    "source": "Ponder-Research-Sessions-Prepared.zip:desktop/install_session_upgrade.py",
+    "sha256": "28019c9ea70e57a27127f3099a0a0fa47eb37464a01d2f9f801beb2561347b52"
+  },
+  "deployment/windows/research-sessions/desktop/pc_monitor.py": {
+    "source": "Ponder-Research-Sessions-Prepared.zip:desktop/pc_monitor.py",
+    "sha256": "480c3cde36cb427d4d4c6f4d733e4d02fc00c3f7dbb1acc76276736d7e49e836"
+  },
+  "deployment/windows/research-sessions/desktop/research_session.py": {
+    "source": "Ponder-Research-Sessions-Prepared.zip:desktop/research_session.py",
+    "sha256": "b0e57557cb0dfa437d2656b047a1436017564633adcc4d1ff086ab5dcf4ee96e"
+  },
+  "deployment/windows/research-sessions/desktop/session_dataset.example.json": {
+    "source": "Ponder-Research-Sessions-Prepared.zip:desktop/session_dataset.example.json",
+    "sha256": "b791d807c3cdea8431ac9f73118e5d40dc51477e8c6fa1a16841ba0bc6a5f459"
+  },
+  "deployment/windows/research-sessions/desktop/session_job.py": {
+    "source": "Ponder-Research-Sessions-Prepared.zip:desktop/session_job.py",
+    "sha256": "0ac096df8133f0561f484ee440096e13975fd39d02599a2dff85cfe6d377034f"
+  },
+  "deployment/windows/research-sessions/desktop/upgrade_baseline.json": {
+    "source": "Ponder-Research-Sessions-Prepared.zip:desktop/upgrade_baseline.json",
+    "sha256": "1b2519ced02db06e351b6d9983573636e5f58f3fe9a26d67e0fd48480fa00ba5"
+  },
+  "deployment/windows/research-sessions/desktop/windows_guard.py": {
+    "source": "Ponder-Research-Sessions-Prepared.zip:desktop/windows_guard.py",
+    "sha256": "b74a9dbb68c8f0d2dc833f3a1c13175e003323e245469c239bd8a5562fd81d10"
+  },
+  "deployment/windows/research-sessions/server/monitor_protocol.py": {
+    "source": "Ponder-Research-Sessions-Prepared.zip:server/monitor_protocol.py",
+    "sha256": "f55dae85b44fe1ddf93c0ea5b25046d165287307d74d27463a0254d762804733"
+  },
+  "deployment/windows/research-sessions/dashboard/app_compute.patch": {
+    "source": "Ponder-Research-Sessions-Prepared.zip:dashboard/app_compute.patch",
+    "sha256": "3c7549ca7a5dc96690015f0e8b3bc7a953c71a095b30a0cf01fe5c058da947e6"
+  },
+  "deployment/windows/research-sessions/dashboard/command.js": {
+    "source": "Ponder-Research-Sessions-Prepared.zip:dashboard/command.js",
+    "sha256": "0e7f5d36c78b24a59dcaa9d769f10d4b162bc7cd6172481e44f43c05acf489c2"
+  },
+  "deployment/windows/research-sessions/dashboard/routes.py": {
+    "source": "Ponder-Research-Sessions-Prepared.zip:dashboard/routes.py",
+    "sha256": "680f303834bcb9555a0ad5b5323b15650b1368b564f42cf5d94581010ea6ef44"
+  },
+  "deployment/windows/research-sessions/validation/test_sessions.py": {
+    "source": "Ponder-Research-Sessions-Prepared.zip:validation/test_sessions.py",
+    "sha256": "be78f6901050a186a3f6a33dffa85f2d9fb65a5f7fec28798b3aa5f95c7ae1a0"
+  },
+  "deployment/windows/gpu-candidate/README.md": {
+    "source": "Ponder-GPU-Research-Candidate.zip:README.md",
+    "sha256": "e668ece7d9a7c6a201d9f545695eb09851b4f052397eb6bc8d58e713e5efb73f"
+  },
+  "deployment/windows/gpu-candidate/Collect-Desktop-Source.ps1": {
+    "source": "Ponder-GPU-Research-Candidate.zip:Collect-Desktop-Source.ps1",
+    "sha256": "58b61a6d717468f11da1cd039cb4ef5410738e97e5b3e71653fefb1362578d88"
+  },
+  "deployment/windows/gpu-candidate/server-baseline.json": {
+    "source": "Ponder-GPU-Research-Candidate.zip:server-baseline.json",
+    "sha256": "913b100bf7c976e7d089e645a0d5465e3fa780c3a3fda5ea58ed438bf44080ee"
+  },
+  "deployment/windows/gpu-candidate/test_gpu_research.py": {
+    "source": "Ponder-GPU-Research-Candidate.zip:test_gpu_research.py",
+    "sha256": "05b29cdb87226c66481dab60e6357e7fc76e4f2a888349ba723902d2c2f95b59"
+  },
+  "deployment/windows/gpu-candidate/baseline/remote_gateway.py": {
+    "source": "Ponder-GPU-Research-Candidate.zip:baseline/remote_gateway.py",
+    "sha256": "cb6c00735fd11bcfd5ddd12bb5063c9aa6ce5eab76886857611bb4880cbefc14"
+  },
+  "deployment/windows/gpu-candidate/baseline/remote_protocol.py": {
+    "source": "Ponder-GPU-Research-Candidate.zip:baseline/remote_protocol.py",
+    "sha256": "3d604f5199b37de5ec928c7e490f44cbfd66ddf2e5a2c600a1cd093a6800f642"
+  },
+  "deployment/windows/gpu-candidate/baseline/remote_views.py": {
+    "source": "Ponder-GPU-Research-Candidate.zip:baseline/remote_views.py",
+    "sha256": "5b03c05dec02705b369ee9be3762d2e468edda29959a62b8102e2b241045e436"
+  },
+  "deployment/windows/gpu-candidate/baseline/research_pc.html": {
+    "source": "Ponder-GPU-Research-Candidate.zip:baseline/research_pc.html",
+    "sha256": "f5df12689da5f9932625b72734d254c4f7d00863298f4bbcd937c0f0048b417a"
+  },
+  "deployment/windows/gpu-candidate/candidate/gpu_research.py": {
+    "source": "Ponder-GPU-Research-Candidate.zip:candidate/gpu_research.py",
+    "sha256": "fbfe08a404344426004253c5abd584219a431a82feb0471cc3725040ab563979"
+  },
+  "deployment/windows/gpu-candidate/candidate/remote_gateway.py": {
+    "source": "Ponder-GPU-Research-Candidate.zip:candidate/remote_gateway.py",
+    "sha256": "cb6c00735fd11bcfd5ddd12bb5063c9aa6ce5eab76886857611bb4880cbefc14"
+  },
+  "deployment/windows/gpu-candidate/candidate/remote_protocol.py": {
+    "source": "Ponder-GPU-Research-Candidate.zip:candidate/remote_protocol.py",
+    "sha256": "1f14dd534d6af64a06cf236a7a5eb71adcc3a86072f43eb955bca7798d6f88ad"
+  },
+  "deployment/windows/gpu-candidate/candidate/remote_views.py": {
+    "source": "Ponder-GPU-Research-Candidate.zip:candidate/remote_views.py",
+    "sha256": "5b03c05dec02705b369ee9be3762d2e468edda29959a62b8102e2b241045e436"
+  },
+  "deployment/windows/gpu-candidate/candidate/research_pc.html": {
+    "source": "Ponder-GPU-Research-Candidate.zip:candidate/research_pc.html",
+    "sha256": "57bcec1f6dd998f1f28158112982fa70156f476cd43144036cac4fba767a90e7"
+  },
+  "deployment/windows/gpu-candidate/candidate/Run-Gpu-Test.ps1": {
+    "source": "Ponder-GPU-Research-Candidate.zip:candidate/Run-Gpu-Test.ps1",
+    "sha256": "e63cd0d6466c19e5535b2eecebbcfe3c70ae3b82ef759d353299c058b69aa205"
+  },
+  "deployment/windows/gpu-candidate/candidate/synthetic-gpu-job.json": {
+    "source": "Ponder-GPU-Research-Candidate.zip:candidate/synthetic-gpu-job.json",
+    "sha256": "df90d86842b3eec42dc444d88309b13b085c4467cf8ea2e7b3f55c9f001310b8"
+  }
+}

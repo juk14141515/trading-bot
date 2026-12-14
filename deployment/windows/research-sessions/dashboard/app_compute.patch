@@ -1,0 +1,8 @@
+--- a/new_ponder_site/app.py
++++ b/new_ponder_site/app.py
+@@ -1,4 +1,4 @@
+ def command_center_compute_action(action):
+-    if action in ('gpu_test', 'gpu_run_queue', 'gpu_stop'):
++    if action in ('gpu_test', 'gpu_run_queue', 'gpu_stop', 'session_balanced', 'session_intensive', 'session_pause', 'session_resume', 'session_stop'):
+         return research_monitor_enqueue('/srv/ponder-research-control/monitor.sqlite', action)
+     return research_worker_enqueue('/srv/ponder-research-control/control.sqlite', action)

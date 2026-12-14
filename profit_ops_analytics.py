@@ -71,8 +71,8 @@ def equity_change(eq):
     return {"dollar":round(d,2),"pct":round(p,2)}
 
 def trade_metrics(trades):
-    sells=[t for t in trades if str(t.get("action","")).upper()=="SELL"]
-    buys=[t for t in trades if str(t.get("action","")).upper()=="BUY"]
+    sells=[t for t in trades if str(t.get("side") or t.get("action","")).upper()=="SELL" and t.get("pnl") not in (None, "")]
+    buys=[t for t in trades if str(t.get("side") or t.get("action","")).upper()=="BUY"]
     wins=[t for t in sells if t["_pnl"]>0]
     losses=[t for t in sells if t["_pnl"]<=0]
 

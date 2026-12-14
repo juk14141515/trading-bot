@@ -1,0 +1,20 @@
+{
+  "audited_at": "2026-10-20",
+  "findings": [
+    {
+      "source": "bot.py",
+      "sha256": "131e13d930af046d9776637804d046ac9cbd1349245502913c88723bffab7c81",
+      "finding": "The bot shadow hook is after the bullish-market entry gate. Independent scheduled collection continues, but this hook is skipped when that gate returns."
+    },
+    {
+      "source": "setup_outcome_evaluator.py",
+      "sha256": "fc8bf9122712478b2c34f3b3e2d5084dcb22a6662a822a2848fa89719427a809",
+      "finding": "This aggregator scans all research CSVs, mixes schemas and defaults missing return fields to zero. It does not measure and label new per-signal outcomes."
+    },
+    {
+      "source": "near_miss_outcome_evaluator.py",
+      "sha256": "fa1aeb996bbb6c8a06085d7a4b45a774dd15bca050cf397a07d70693769d17d7",
+      "finding": "Future-return fields use maximum future highs. These are favorable-excursion proxies, not executable exits or realized strategy returns."
+    }
+  ]
+}

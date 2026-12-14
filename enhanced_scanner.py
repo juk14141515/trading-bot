@@ -4,7 +4,7 @@ import yfinance as yf
 SCAN_SYMBOLS = [
     "AAPL","MSFT","NVDA","AMD","GOOGL","AMZN","META","TSLA",
     "PLTR","SOFI","COIN","RBLX","U","NFLX","ORCL","UBER",
-    "SHOP","PYPL","SQ","HOOD","AFRM","NET","DDOG","CRWD",
+    "SHOP","PYPL","HOOD","AFRM","NET","DDOG","CRWD",
     "PANW","ZS","MDB","APP","UPST","DKNG","ROKU","F","GM",
     "DIS","MARA","RIOT","IONQ","RKLB","ACHR","ASTS","SOUN",
     "BBAI","JOBY","OPEN","RIVN","LCID","CHPT"

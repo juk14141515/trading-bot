@@ -1,0 +1,28 @@
+<section class="card research-lab-card" data-pc-monitor>
+<div class="research-lab-heading"><h2>Live PC hardware</h2><a href="/research/pc/monitor-upgrade.zip">Download desktop monitor</a></div>
+<p data-monitor-status role="status" aria-live="polite">Checking hardware connection…</p>
+<p class="muted" data-monitor-contact>No current sample yet.</p>
+<div class="research-lab-metrics">
+<div><span>GPU temperature</span><strong data-monitor-temperature>Unavailable</strong></div>
+<div><span>GPU utilization</span><strong data-monitor-utilization>Unavailable</strong></div>
+<div><span>GPU power</span><strong data-monitor-power>Unavailable</strong></div>
+<div><span>GPU memory</span><strong data-monitor-vram>Unavailable</strong></div>
+<div><span>CPU load</span><strong data-monitor-cpu>Unavailable</strong></div>
+<div><span>System RAM</span><strong data-monitor-ram>Unavailable</strong></div>
+</div>
+<p data-monitor-effort>GPU effort: awaiting utilization and power readings.</p>
+<p data-monitor-job>GPU studies: awaiting desktop monitor.</p>
+<p data-monitor-result>Current GPU execution has not been verified.</p>
+<p data-monitor-command></p>
+<form class="research-lab-actions" method="post" action="/research/pc">
+<input type="hidden" name="csrf" value="{{ csrf }}">
+<button name="action" value="gpu_test" disabled>Run GPU verification</button>
+<button name="action" value="gpu_run_queue" disabled>Run queued GPU studies</button>
+<button name="action" value="gpu_stop" disabled>Stop GPU studies</button>
+</form>
+<p class="muted">Verification runs 262,144 synthetic paths and compares 16 paths with CPU calculations. GPU studies run one at a time; Stop interrupts the active study and preserves its input. Idle periods between studies are expected.</p>
+<h3>Reported processes</h3>
+<p class="muted">Top memory users plus available NVIDIA compute processes. Names and PIDs only. CPU seconds are cumulative process time. Windows may omit GPU memory or graphics processes.</p>
+<div style="overflow-x:auto"><table><thead><tr><th>Process</th><th>PID</th><th>CPU seconds</th><th>RAM MB</th><th>GPU MB</th></tr></thead><tbody data-monitor-processes><tr><td colspan="5">Awaiting desktop process readings.</td></tr></tbody></table></div>
+<p class="muted" data-monitor-notices>CPU temperature is unavailable without a supported sensor provider. Readings refresh about every 10 seconds while this page is open.</p>
+</section>
