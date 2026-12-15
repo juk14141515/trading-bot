@@ -14,6 +14,11 @@
       if (!response.ok) throw new Error('Unavailable');
       etag = response.headers.get('ETag');
       const data = await response.json();
+      const notice = data.notifications || {};
+      get('team-message-policy').textContent = notice.policy || 'Notification monitor unavailable';
+      get('team-message-summary').textContent = notice.summary || 'No team message available yet';
+      const channels = notice.channels || {};
+      get('team-message-delivery').textContent = `Last update: ${date(notice.event_at)} · ` + ['ntfy','discord'].map(channel => `${channel}: ${(channels[channel] || {}).status || 'unconfirmed'}`).join(' · ') + (notice.at && Date.now()/1000-notice.at > 300 ? ' · Delivery monitor stale' : '');
       get('team-status').textContent = !data.fresh ? 'Team report unavailable or stale' : data.current_role ? `Working: ${data.current_role.replace(/_/g,' ')}` : 'Team scheduled · waiting for the next assignments';
       get('team-freshness').textContent = `Last worker tick: ${date(data.last_tick)} · Report: ${date(data.generated_at)}`;
       get('team-evidence').textContent = `Completed daily data through ${data.daily_asof || 'unknown'} · ${data.task_total || 0} queued/completed assignments. Study counts are not independent trades.`;

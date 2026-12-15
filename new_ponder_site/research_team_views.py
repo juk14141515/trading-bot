@@ -25,7 +25,15 @@ def register(app, report=Path('/srv/ponder-research-team/latest.json')):
             age=time.time()-value['last_tick']
             value['fresh']=0<=age<720
             value['age_seconds']=round(age)
-            etag=hashlib.sha256(raw+str(value['fresh']).encode()).hexdigest()
+            notification_raw=b''
+            try:
+                with open('/srv/ponder-research-notify/latest.json','rb') as handle:
+                    notification_raw=handle.read(16001)
+                if len(notification_raw)>16000:raise ValueError('Oversized notification status')
+                notice=json.loads(notification_raw)
+                if isinstance(notice,dict):value['notifications']=notice
+            except (OSError,ValueError):pass
+            etag=hashlib.sha256(raw+notification_raw+str(value['fresh']).encode()).hexdigest()
             if request.if_none_match.contains(etag):
                 response=app.response_class(status=304);response.set_etag(etag)
                 response.headers['Cache-Control']='private, no-store';return response

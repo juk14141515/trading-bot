@@ -135,3 +135,10 @@ After any source update, install only the reviewed worker package/units, rebuild
 the portable ZIP with `scripts/package_research_team_pc.py`, verify service results,
 and reload only the dashboard for web changes. Do not install a generic shell worker
 or add live credentials to this environment.
+# Owner messages
+
+The separate `ponder-research-notify.timer` checks team reports each minute. It uses only the owner's existing ntfy topic and Discord webhook, copied privately into `/etc/ponder-research-notify/destinations.env`. Neither research workers nor the Windows download receive notification credentials. Live and paper notification services are unchanged; the paper notification mute remains in force.
+
+The default is meaningful status/security/QA changes and forward-research milestones, grouped at most once an hour, plus one weekday 16:15 recap in America/Phoenix. Noninitial messages wait during 21:00–07:00 quiet hours. Initial activation establishes a baseline, so existing blockers do not repeatedly trigger alerts. Timestamp-only changes, heartbeat ages and routine task counts are ignored. This is research-team reporting, not a replacement for existing urgent live-engine alerts.
+
+Receipts are durable per channel. Failed or unconfirmed sends retry at ten-minute intervals, at most three attempts; an already accepted channel is not resent. Network interruptions after server acceptance can still cause a duplicate on a later retry. Exhausted delivery failures remain visible on the dashboard; the system does not claim phone receipt. Service state is private under `/var/lib/ponder-research-notify`; a bounded, destination-free delivery summary is published under `/srv/ponder-research-notify` for the authenticated team page and already paired Dot monitor. Dot reads that page; this does not install a native Dot push integration.
