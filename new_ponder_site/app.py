@@ -964,5 +964,8 @@ install_security_guard(app, DASHBOARD_USERNAME, None,
 from new_ponder_site.ponder_dot_monitor import register as register_dot_monitor
 register_dot_monitor(app)
 
+from new_ponder_site.request_observability import install as install_request_observability
+install_request_observability(app)
+
 if __name__ == "__main__":
     app.run(host=DASHBOARD_HOST, port=DASHBOARD_PORT)

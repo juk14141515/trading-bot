@@ -45,6 +45,24 @@ def send(topic, title, message, opener=None):
         return {'status': 'unconfirmed', 'device_receipt': 'unconfirmed'}
 
 
+def alert_message(current, label):
+    """Describe this paper monitor without asserting anything about live execution."""
+    labels = {
+        'clock': 'broker clock', 'feed': 'strategy feed',
+        'heartbeat:0': 'bot heartbeat', 'paper_release': 'paper release verification',
+        'unit:tradebot.service': 'paper bot service',
+        'unit:tradebot-dashboard.service': 'dashboard service',
+        'entry_hold': 'entry hold requires operator review',
+    }
+    accepted = ('fresh', 'healthy', 'verified', 'stale_market_closed', None)
+    failed = [labels.get(name, 'additional monitor check')
+              for name, value in current.get('checks', {}).items() if value not in accepted]
+    detail = ' Review: ' + ', '.join(dict.fromkeys(failed)) + '.' if failed else ''
+    return ('Ponder paper monitoring ' + label + '. ' + current['reason'] + '.' + detail
+            + ' Check Ponder before resuming paper entries.'
+            + ' This report covers paper services; check the Live workspace for live engine status.')
+
+
 def notify(report, previous, now, topic, sender=send, force_test=False):
     current = view(report, now)
     fingerprint = hashlib.sha256(json.dumps(current, sort_keys=True, allow_nan=False).encode()).hexdigest()
@@ -59,8 +77,8 @@ def notify(report, previous, now, topic, sender=send, force_test=False):
     state = {**previous, 'checked_at': now, 'fingerprint': fingerprint, 'healthy': current['healthy'], 'notification_pending': pending, 'test_delivery_pending': test_pending}
     if due:
         label = 'monitoring test' if test_pending else ('recovered' if current['healthy'] else 'needs attention')
-        message = 'Ponder PAPER-ONLY ' + label + '. ' + current['reason'] + '. Check Ponder before resuming entries. No live trading is enabled.'
-        delivery = sender(topic, 'Ponder operations', message)
+        message = alert_message(current, label)
+        delivery = sender(topic, 'Ponder paper monitoring', message)
         state.update(last_attempt=now, delivery=delivery)
         if delivery.get('status') == 'server_accepted':
             state.update(last_success=now, notified_unhealthy=not current['healthy'], notification_pending=False, test_delivery_pending=False)

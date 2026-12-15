@@ -4,6 +4,22 @@
   const set = (name, value) => { card.querySelector(`[data-monitor-${name}]`).textContent = value; };
   const number = (value, unit = '') => typeof value === 'number' && Number.isFinite(value) ? `${value.toFixed(1)}${unit}` : 'Unavailable';
   const buttons = [...card.querySelectorAll('button[name="action"]')];
+  const worker = document.querySelector('[data-pc-worker]');
+  const workerButtons = worker ? [...worker.querySelectorAll('button[name="action"]')] : [];
+  const updateWorker = (payload) => {
+    if (!worker) return;
+    const online = payload.online === true;
+    const telemetry = payload.telemetry || {};
+    const command = payload.command;
+    const age = command ? Date.now() / 1000 - command.issued : Infinity;
+    const pending = command && command.ack === null && age >= 0 && age < 120;
+    worker.querySelector('[data-worker-status]').textContent = online ? 'PC connected' : 'PC offline or status stale';
+    worker.querySelector('[data-worker-contact]').textContent = typeof payload.seen === 'number' && Number.isFinite(payload.seen) ? new Date(payload.seen * 1000).toLocaleString() : 'never';
+    worker.querySelector('[data-worker-state]').textContent = `Last reported worker: ${telemetry.state || 'unknown'} · Mode: ${telemetry.mode || 'unknown'}`;
+    worker.querySelector('[data-worker-recovery]').hidden = online;
+    worker.querySelector('[data-worker-command]').textContent = command ? `Latest research request: ${command.action} · ${command.ack || (pending ? 'pending acknowledgement' : 'expired without acknowledgement')}. Accepted means the supervisor accepted the request; it does not confirm completion.` : 'No research command requested.';
+    workerButtons.forEach(button => { button.disabled = !online || Boolean(pending); });
+  };
   let busy = false;
   const update = async () => {
     if (busy || document.hidden) return;
@@ -14,6 +30,7 @@
       const response = await fetch('/api/research/pc', { credentials: 'same-origin', cache: 'no-store', signal: controller.signal });
       if (!response.ok) throw new Error('Unavailable');
       const payload = await response.json();
+      updateWorker(payload);
       const monitor = payload.monitor || {};
       const sample = monitor.sample;
       const online = monitor.online === true;
@@ -65,6 +82,8 @@
       set('notices', ['CPU temperature: ' + number(hardware.cpu_temp_c, ' °C'), ...(sample.errors || [])].join(' · '));
     } catch (error) {
       set('status', 'Hardware status unavailable; displayed readings may be stale');
+      workerButtons.forEach(button => { button.disabled = true; });
+      if (worker) worker.querySelector('[data-worker-status]').textContent = 'Worker connection unavailable; displayed observations may be stale';
       buttons.forEach(button => { button.disabled = true; });
     } finally {
       clearTimeout(timeout);

@@ -17,6 +17,9 @@ Usage:
   python3 research_scheduler.py --mode full
   python3 research_scheduler.py --mode after-close --dry-run
 
+Inspect and dry-run modes print results without changing the status file.
+Use --write-status to explicitly persist an inspection or dry run.
+
 Cron installer lives in scripts/install_research_scheduler_cron.sh.
 """
 
@@ -294,6 +297,7 @@ def main(argv: Optional[List[str]] = None) -> Dict[str, Any]:
     parser.add_argument("--mode", choices=["inspect", "intraday", "after-close", "overnight", "full", "backfill"], default="inspect")
     parser.add_argument("--dry-run", action="store_true", help="Print planned jobs without executing them.")
     parser.add_argument("--include-backfill", action="store_true", help="Include heavy historical backfill job in addition to selected mode.")
+    parser.add_argument("--write-status", action="store_true", help="Explicitly persist inspect/dry-run output; normal job runs always persist status.")
     args = parser.parse_args(argv)
 
     if args.mode == "inspect":
@@ -301,7 +305,8 @@ def main(argv: Optional[List[str]] = None) -> Dict[str, Any]:
     else:
         payload = run_mode(args.mode, dry_run=args.dry_run, include_backfill=args.include_backfill)
 
-    write_output(payload)
+    if args.write_status or (args.mode != "inspect" and not args.dry_run):
+        write_output(payload)
     print(json.dumps(payload, indent=2, sort_keys=True))
     return payload
 

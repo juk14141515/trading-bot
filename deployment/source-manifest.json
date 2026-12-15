@@ -25,7 +25,8 @@
   },
   "deployment/watchdog/notify_watchdog.py": {
     "source": "/opt/ponder-watchdog/notify_watchdog.py",
-    "sha256": "4db9bb4f19e12a33a82714d83d2c649cdc1165b03ce6f1455bb4ce5ba7a0f5a2"
+    "sha256": "9dbdcde7f32e8866a39d4cd82d7ea647c752258913e8acf5dea431616b583a97",
+    "original_sha256": "4db9bb4f19e12a33a82714d83d2c649cdc1165b03ce6f1455bb4ce5ba7a0f5a2"
   },
   "deployment/watchdog/smart_control.py": {
     "source": "/opt/ponder-watchdog/smart_control.py",

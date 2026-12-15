@@ -9,18 +9,19 @@
 <p>The package includes a GPU test and a script to collect the current desktop worker source for integration. Existing pending reviews stay in the current worker folder.</p>
 </section>
 {% if error %}<p role="alert">{{ error }}</p>{% endif %}
-<section class="card"><h2>{{ 'PC connected' if node.online else 'PC offline or status stale' }}</h2>
-<p>Last server receipt (UTC epoch seconds): {{ node.seen or 'never' }}. Status expires after 45 seconds. Refresh this page to update.</p>
-<p>Reported worker: {{ node.telemetry.get('state', 'unknown') }} · Mode: {{ node.telemetry.get('mode', 'unknown') }}</p>
+<section class="card" data-pc-worker><h2 data-worker-status>{{ 'PC connected' if node.online else 'PC offline or status stale' }}</h2>
+<p>Last server receipt: <span data-worker-contact>{{ node.seen or 'never' }} (UTC epoch seconds)</span>. Status expires after 45 seconds; this panel checks every ten seconds.</p>
+<p data-worker-state>Last reported worker: {{ node.telemetry.get('state', 'unknown') }} · Mode: {{ node.telemetry.get('mode', 'unknown') }}</p>
 <p>These are last-reported observations, not proof of current execution.</p>
+<p data-worker-recovery {% if node.online %}hidden{% endif %}>On the Windows PC, keep the machine awake and check the existing worker panel and hardware monitor logs. Restore their connection before sending research commands. Preserve existing results and pending reviews.</p>
 <form method="post"><input type="hidden" name="csrf" value="{{ csrf }}">
 {% for action in ['start','pause','resume','stop'] %}<button type="submit" name="action" value="{{ action }}" {% if not node.online %}disabled{% endif %}>{{ action|title }}</button>{% endfor %}</form>
 <p>Controls apply to research only. Pause/Stop finish the active job (up to 120 seconds). Commands expire after two minutes; the PC checks about every ten seconds. Manual actions override schedules. This cannot wake or boot the PC.</p>
-{% if node.command %}<p>Latest request: {{ node.command.action }} · {{ node.command.ack or 'pending (or expired if older than two minutes)' }}. “Accepted” means the supervisor accepted the request; check reported worker state after refreshing.</p>{% endif %}
+<p data-worker-command>{% if node.command %}Latest request: {{ node.command.action }} · {{ node.command.ack or 'pending (or expired if older than two minutes)' }}. “Accepted” means the supervisor accepted the request; check reported worker state.{% else %}No research command requested.{% endif %}</p>
 </section>
 <section class="card"><h2>Hardware and queue</h2><p>{{ node.telemetry.get('hardware', {}).get('cpu', [])|join(', ') }}</p><p>{{ node.telemetry.get('hardware', {}).get('logical_processors', '?') }} logical CPUs · {{ node.telemetry.get('hardware', {}).get('ram_gb', '?') }} GB RAM</p><p>Previous RTX 3070 CUDA test: passed, as reported from the desktop. Current activity appears in the hardware monitor above. Existing replay studies run on CPU; the GPU monitor runs separate CUDA studies.</p><p>{{ node.telemetry.get('queue', {}) }}</p><p>Engine: {{ node.telemetry.get('engine', 'unknown') }}</p></section>
 <section class="card"><h2>Latest study summaries</h2><p>Last reported, up to 30 studies. Every result requires review; synthetic results are mechanics tests only.</p><table><thead><tr><th>Symbol</th><th>Kind</th><th>Status</th><th>Held-out net P/L</th></tr></thead><tbody>{% for job in node.telemetry.get('jobs', []) %}<tr><td>{{ job.symbol }}</td><td>{{ job.kind }}</td><td>{{ job.status }}</td><td>{{ (job.metrics or {}).get('net_pnl', 'not evaluated') }}</td></tr>{% endfor %}</tbody></table></section>
 <p>Keep the research PC awake and its local panel running. Closing the browser does not stop it. Startup remains manual; no Windows startup task was installed.</p>
 </div>
 {% endblock %}
-{% block scripts %}<script src="/static/site/js/pc_monitor.js?v=1" defer></script>{% endblock %}
+{% block scripts %}<script src="/static/site/js/pc_monitor.js?v=2" defer></script>{% endblock %}
