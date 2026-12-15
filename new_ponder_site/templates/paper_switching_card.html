@@ -1,0 +1,10 @@
+<section class="ps-panel card" aria-labelledby="ps-heading" data-paper-switching>
+  <div class="ps-heading"><div><div class="eyebrow">PAPER EXPERIMENT · AUTOMATIC ENTRY FILTERS</div><h2 id="ps-heading">What Ponder is choosing</h2></div><a href="/paper-switching" class="inline-link">Tests &amp; simulations →</a></div>
+  <div class="ps-layout">
+    <div><h3 data-switch-field="selected_label">{{ paper_switching.selected_label }}</h3><p data-switch-field="reason">{{ paper_switching.reason }}</p><p class="muted">Eligible symbols: <span data-switch-field="symbols">{{ paper_switching.allowed_symbols | join(', ') or 'None' }}</span></p></div>
+    <dl><dt>Confirmations</dt><dd><span data-switch-field="confirmations">{{ paper_switching.confirmations }}</span> / 3 distinct updates</dd><dt>Scanner source</dt><dd data-switch-field="scanner_at">{{ paper_switching.scanner_at or 'Unavailable' }}</dd><dt>Scanner age</dt><dd data-switch-field="scanner_status">{{ paper_switching.scanner_status }}</dd><dt>Last decision</dt><dd data-switch-field="decision_at">{{ paper_switching.decision_at or 'Unavailable' }}</dd></dl>
+  </div>
+  <p class="ps-caption" data-switch-field="verification_label">{{ paper_switching.verification_label }}</p>
+  <p class="ps-caption">{{ paper_switching.notice }}</p>
+  <p class="ps-caption" role="status" data-switch-refresh>Updates every 30 seconds. Closed-market quiet does not imply failure.</p>
+</section>

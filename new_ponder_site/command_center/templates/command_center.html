@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ (modules|selectattr('id','equalto',section)|first).label }} · Ponder Invest AI</title>
+  <link rel="stylesheet" href="{{ url_for('command_center.static', filename='command.css') }}">
+<link rel="stylesheet" href="/static/vendor/gridstack/gridstack.min.css">
+<link rel="stylesheet" href="/static/command-v2-theme.css?v=1">
+</head>
+<body data-workspace="{{ section }}">
+<a class="skip" href="#main">Skip to workspace</a>
+<aside class="sidebar" id="navigation">
+  <a href="{{ url_for('command_center.page',section='overview') }}" class="brand" aria-label="Ponder Invest AI overview">
+    <svg class="dog-mark" viewBox="0 0 48 48" aria-hidden="true"><path d="M9 32V21l6-9 8 3 7-3 9 8-6 5v10h-6v-8H16v8H9zm7-12 4-3-5-2-3 7z" fill="currentColor"/><path d="m31 14 4-6 5 10-6 5M10 25l-5-5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+    <span>Ponder<span class="brand-secondary">INVEST AI</span></span>
+  </a>
+  <div class="nav-label">WORKSPACES</div>
+  <label class="nav-search"><span>Find a workspace</span><input id="nav-search" type="search" placeholder="Search navigation" autocomplete="off"></label>
+  <nav aria-label="Main navigation">{% for module in modules %}<a href="{{ url_for('command_center.page',section=module.id) }}" data-nav="{{ module.label|lower }}" {% if module.id == section %}aria-current="page"{% endif %}><span class="nav-number">{{ '%02d'|format(loop.index) }}</span>{{ module.label }}</a>{% endfor %}<a href="/command/monitor" data-nav="monitor">Monitor</a><a href="/command/security" data-nav="security">Security</a></nav>
+  <div class="sidebar-bottom"><span class="status-dot"></span> Paper environment<a href="/logout">Sign out ↗</a></div>
+</aside>
+<div class="app-frame">
+  <header class="topbar">
+    <button id="menu-toggle" class="icon-button" aria-label="Toggle navigation" aria-expanded="false" aria-controls="navigation">☰</button>
+    <div class="breadcrumb">Ponder <span>/</span> {{ (modules|selectattr('id','equalto',section)|first).label }}</div>
+    <div class="critical-status"><span class="pill" id="account-mode">Account: checking</span><span class="header-status" id="connection-status" role="status">Connecting</span><span class="header-status" id="command-status">Commands: checking</span></div>
+    <button class="button secondary" id="copy-context">Copy AI context</button>
+  </header>
+  <main id="main">
+    {% if preview %}<div class="preview-banner">STAGING PREVIEW <span>The current dashboard remains available. Paper controls require a connected executor.</span></div>{% endif %}
+    <div class="page-heading"><div><div class="eyebrow">PONDER / {{ section|upper }}</div><h1>{{ (modules|selectattr('id','equalto',section)|first).label }}</h1><p>{{ (modules|selectattr('id','equalto',section)|first).description }}</p></div><div class="heading-actions"><span class="last-updated" id="updated">Awaiting observation</span><button class="button secondary" id="refresh">Refresh</button><button class="button" id="customize">Customize</button></div></div>
+    <div id="page-notice" class="notice" role="status" hidden></div>
+    {% if section in ["compute", "research"] %}<section class="panel" id="automatic-research-live"><h2>Automatic research</h2><p>Connecting to desktop progress…</p></section><script src="{{ url_for('command_center.static', filename='research-live.js') }}" defer></script>{% endif %}
+    <div class="panel-grid" id="panel-grid">{% for panel in (modules|selectattr('id','equalto',section)|first).panels %}<section class="panel" data-panel="{{ panel }}"><div class="panel-heading"><h2>{{ 'Portfolio' if section == 'overview' and panel == 'account' else panels[panel] }}</h2><span class="panel-label">{{ '%02d'|format(loop.index) }}</span></div><div data-content="{{ panel }}"><p class="empty">Loading current information…</p></div></section>{% endfor %}</div>
+  </main>
+  <footer><span>Ponder Invest AI</span><span>Paper & research environment</span></footer>
+</div>
+<dialog id="layout-dialog"><div class="dialog-heading"><h2>Customize workspace</h2><button class="icon-button" data-close="layout-dialog" aria-label="Close layout settings">×</button></div><p class="subtle">Synced to your login, with separate arrangements for each device size.</p><div class="form-grid"><label>Named layout<select id="layout-name"></select></label><label>Device profile<select id="layout-device"><option value="desktop">Desktop</option><option value="tablet">Tablet</option><option value="phone">Phone</option></select></label><label>Density<select id="layout-density"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></label><label>Operational refresh<select id="layout-interval"><option value="15000">15 seconds</option><option value="30000">30 seconds</option><option value="60000">60 seconds</option></select></label></div><div id="panel-settings"></div><label>Save a copy as<input id="new-layout-name" maxlength="40" placeholder="Optional layout name"></label><div class="dialog-actions"><button class="button secondary" id="reset-layout">Reset this device profile</button><button class="button" id="save-layout">Save layout</button></div><p id="layout-status" role="status"></p></dialog>
+<dialog id="action-dialog"><div class="dialog-heading"><h2>Review paper action</h2><button class="icon-button" data-close="action-dialog" aria-label="Close action review">×</button></div><p id="action-summary"></p><pre id="action-targets"></pre><p id="action-notice" class="subtle"></p><label id="confirmation-label">Confirmation<input id="action-confirmation" autocomplete="off" placeholder="Type CONFIRM"></label><div class="dialog-actions"><button class="button secondary" data-close="action-dialog">Cancel</button><button class="button danger" id="confirm-action">Confirm paper action</button></div><p id="action-status" role="status"></p></dialog>
+<script src="/static/vendor/gridstack/gridstack-all.js" defer></script>
+<script src="/static/vendor/lucide/lucide.js" defer></script>
+{% if section in ['overview', 'paper'] %}<script src="/static/vendor/tv/tv.js" defer></script>{% endif %}
+{% if section == 'research' %}<script src="/static/vendor/chartjs/chart.umd.js" defer></script>{% endif %}
+<script src="/static/command-v2-icons.js" defer></script>
+<script src="/static/command-v2-charts.js" defer></script>
+<script src="/static/command-v2-workspace.js" defer></script>
+<script id="command-config" type="application/json">{{ {'section':section,'modules':modules,'panels':panels,'csrf':csrf,'preferences':settings,'base':url_for('command_center.home')}|tojson }}</script>
+<script src="{{ url_for('command_center.static', filename='command.js') }}" defer></script>
+<script src="/live-ui/chip.js?v=1" defer></script>
+</body>
+</html>

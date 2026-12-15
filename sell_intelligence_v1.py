@@ -127,10 +127,18 @@ def main():
         "status": "research_only",
         "sell_candidates": results,
         "top_exit_candidate": results[0] if results else {},
+        "execution_policy": {
+            "signal_type": "non_executing_risk_research",
+            "automation_allowed": False,
+            "personal_cash_action_allowed": False,
+            "manual_review_required": True,
+            "note": "Sell labels are research observations, not instructions to submit, close, trim, or modify positions.",
+        },
         "notes": [
             "Research-only sell pressure analysis. Does not place trades.",
             "Use this to compare against live positions before connecting to bot.",
-            "Best next step: log actual sell outcomes so sell rules can be backtested."
+            "Best next step: log actual sell outcomes so sell rules can be backtested.",
+            "All sell labels require manual review and are non-executing risk research."
         ],
     }
 

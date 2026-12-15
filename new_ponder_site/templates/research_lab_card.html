@@ -1,0 +1,22 @@
+<section class="card research-lab-card" data-research-lab aria-labelledby="research-lab-title">
+  <div class="research-lab-heading">
+    <div><p class="eyebrow">Your research PC</p><h2 id="research-lab-title">PC Research Lab</h2></div>
+    <a class="inline-link" href="/research/pc">Open full lab →</a>
+  </div>
+  <p data-lab-status role="status" aria-live="polite">Checking PC connection…</p>
+  <div class="research-lab-metrics">
+    <div><span>Worker</span><strong data-lab-worker>Awaiting report</strong></div>
+    <div><span>GPU research</span><strong data-lab-gpu>Awaiting report</strong></div>
+    <div><span>Studies awaiting review</span><strong data-lab-reviews>—</strong></div>
+  </div>
+  <p class="muted" data-lab-contact>Last contact is being checked.</p>
+  <p class="muted" data-lab-command>Research controls become available when the PC connects.</p>
+  <form class="research-lab-actions" method="post" action="/research/pc">
+    <input type="hidden" name="csrf" value="{{ research_dashboard_csrf }}">
+    {% for action in ['start', 'pause', 'resume', 'stop'] %}
+    <button type="submit" name="action" value="{{ action }}" disabled>{{ action|title }} research</button>
+    {% endfor %}
+  </form>
+  <div class="research-lab-links"><a href="/research/pc/monitor-upgrade.zip">Download desktop monitor + GPU research</a><a href="/research">Market research</a></div>
+  <p class="muted">The PC must be awake with its supervisor running. Status refreshes every 15 seconds; controls apply to research jobs.</p>
+</section>

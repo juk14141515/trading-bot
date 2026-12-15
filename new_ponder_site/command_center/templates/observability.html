@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ title }} · Ponder Invest AI</title>
+<link rel="stylesheet" href="{{ url_for('command_center.static',filename='command.css') }}">
+<link rel="stylesheet" href="{{ url_for('command_center.static',filename='watch.css') }}">
+<script src="{{ url_for('command_center.static',filename='watch.js') }}" defer></script><link rel="stylesheet" href="/static/command-v2-theme.css?v=1">
+</head>
+<body data-watch="{{ section }}">
+<a class="skip" href="#main">Skip to content</a>
+<aside class="sidebar" id="navigation"><a class="brand" href="/command/overview">Ponder<span class="brand-secondary">INVEST AI</span></a>
+<div class="nav-label">WORKSPACES</div><nav aria-label="Main navigation">
+{% for module in modules %}<a href="{{ url_for('command_center.page',section=module.id) }}">{{ module.label }}</a>{% endfor %}
+<a href="/command/monitor" {% if section=='monitor' %}aria-current="page"{% endif %}>Monitor</a>
+<a href="/command/security" {% if section=='security' %}aria-current="page"{% endif %}>Security</a></nav>
+<div class="sidebar-bottom">Research observation only<a href="/logout">Sign out ↗</a></div></aside>
+<div class="app-frame"><header class="topbar"><button id="menu-toggle" class="icon-button" aria-label="Toggle navigation" aria-controls="navigation" aria-expanded="false">☰</button>
+<div class="breadcrumb">Ponder / {{ title }}</div><div class="critical-status"><span class="pill" id="freshness">Checking observations</span></div><a class="button secondary" href="/command/compute">Research controls ↗</a></header>
+<main id="main"><div class="page-heading"><div><div class="eyebrow">PONDER / OBSERVABILITY</div><h1>{{ title }}</h1><p>{% if section=='monitor' %}Research progress, resource trends and safety holds.{% else %}Protection posture, access-change warnings and known monitoring gaps.{% endif %}</p></div><div class="heading-actions"><span class="last-updated" id="updated">Waiting for observations</span><button class="button secondary" id="refresh">Refresh</button><button class="button secondary" id="pause">Pause display</button></div></div>
+{% if section=='security' %}<section class="panel watch-wide"><div class="panel-heading"><h2>Action required · Windows update</h2></div><div class="watch-content"><p class="watch-alert">Dated audit: on October 21, 2026, the desktop reported Windows 11 Home build 22631 (23H2), an out-of-support release. Plan an update to a supported version before enabling additional camera or full-desktop remote access.</p><p class="watch-copy">This is a dated finding, not a live operating-system patch audit. Recheck it after upgrading. Research results remain on D:; do not move or delete Windows system files to make room.</p><a href="https://learn.microsoft.com/en-us/lifecycle/products/windows-11-home-and-pro" target="_blank" rel="noopener noreferrer">Microsoft lifecycle information ↗</a></div></section>{% endif %}
+<div class="notice" id="notice" role="status">Loading authenticated observations…</div>
+<div class="panel-grid" id="watch-grid"></div>
+<p class="field-note">Read-only pages. They cannot open a shell, change firewall rules, access cameras or promote research into trading. Observations and warnings are not a guarantee against hardware faults, malware or intrusion.</p></main>
+<footer><span>Ponder Invest AI</span><span>Research stays separate from trading and future camera access</span></footer></div></body></html>

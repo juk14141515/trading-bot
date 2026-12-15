@@ -150,6 +150,7 @@ def yfinance_download_quiet(*args: Any, **kwargs: Any):
         return None
     kwargs.setdefault("progress", False)
     kwargs.setdefault("threads", False)
+    kwargs.setdefault("timeout", 8)
     try:
         with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
             return yf.download(*args, **kwargs)
@@ -464,13 +465,29 @@ def summarize(records: Iterable[Dict[str, Any]]) -> Dict[str, Any]:
     best = max(evaluated, key=lambda r: clean_number(r.get("alpha"), -999), default=None)
     worst = min(evaluated, key=lambda r: clean_number(r.get("alpha"), 999), default=None)
 
+    # One signal is recorded at several horizons. Keep both measures so the
+    # dashboard never confuses pending outcome records with pending ideas.
+    def signal_key(record: Dict[str, Any]) -> tuple[str, str, str, str]:
+        return (
+            clean_text(record.get("type"), "unknown"),
+            clean_text(record.get("from_symbol") or record.get("sell_symbol"), "unknown"),
+            clean_text(record.get("to_symbol") or record.get("buy_symbol"), "unknown"),
+            clean_text(record.get("signal_timestamp"), "unknown"),
+        )
+
+    pending_distinct_signals = len({signal_key(r) for r in pending})
+
     return {
         "total_records": len(rows),
         "evaluated": len(evaluated),
         "pending": len(pending),
         "pending_evaluations": len(pending),
+        "pending_outcome_records": len(pending),
+        "pending_distinct_signals": pending_distinct_signals,
         "waiting_for_market_data": len(waiting),
+        "waiting_outcome_records": len(waiting),
         "too_new": len(too_new),
+        "too_new_outcome_records": len(too_new),
         "helped": len(helped),
         "hurt": len(hurt),
         "neutral": len(neutral),
@@ -569,6 +586,10 @@ def create_current_research_records() -> List[Dict[str, Any]]:
     return records
 
 
+# Bound each run so the dashboard refreshes while the historical backlog drains.
+MAX_PENDING_PER_RUN = 4
+
+
 def run_evaluator(include_current_feeds: bool = True) -> Dict[str, Any]:
     now = utc_now()
     loaded = load_existing_records()
@@ -583,8 +604,10 @@ def run_evaluator(include_current_feeds: bool = True) -> Dict[str, Any]:
         "waiting_for_market_data": 0,
         "errors": 0,
         "already_evaluated": 0,
+        "deferred_for_later": 0,
     }
     updated_records: List[Dict[str, Any]] = []
+    processed_pending = 0
 
     for record in records:
         if record.get("status") == "evaluated" and record.get("outcome") in {"helped", "hurt", "neutral"}:
@@ -593,6 +616,11 @@ def run_evaluator(include_current_feeds: bool = True) -> Dict[str, Any]:
             continue
 
         counts["pending_loaded"] += 1
+        if processed_pending >= MAX_PENDING_PER_RUN:
+            counts["deferred_for_later"] += 1
+            updated_records.append(normalize_record(record))
+            continue
+        processed_pending += 1
         idea_type = clean_text(record.get("type"), "rotation").lower()
         if idea_type in {"sell", "trim", "exit"}:
             evaluated, state = evaluate_sell(record, now)
@@ -612,7 +640,7 @@ def run_evaluator(include_current_feeds: bool = True) -> Dict[str, Any]:
     summary = summarize(updated_records)
     output = {
         "updated_at": iso_now(),
-        "version": "v4_research_only_market_data_aware",
+        "version": "v5_research_only_queue_accounting",
         "status": "research_only",
         "summary": summary,
         "by_horizon": summary.get("by_horizon", {}),
@@ -624,6 +652,8 @@ def run_evaluator(include_current_feeds: bool = True) -> Dict[str, Any]:
             "Rotation alpha = return(to_symbol) - return(from_symbol).",
             "Sell warning alpha is positive when price moved down after the warning.",
             "Ideas generated while the market is closed wait for real market bars before evaluation.",
+            "Pending outcome records count each signal/horizon pair; pending distinct signals count unique ideas.",
+            "This evaluator is research-only and cannot change thresholds, allocations, personal cash, or live execution.",
         ],
     }
     write_json(PERFORMANCE_FILE, output)

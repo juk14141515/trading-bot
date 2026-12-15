@@ -1,0 +1,21 @@
+.ps-panel { margin: 24px 0; padding: 24px; color: #eeeaf4; background: #101014; border: 1px solid #37303f; border-radius: 12px; }
+.ps-panel h2 { margin: 8px 0 16px; font-size: 22px; }
+.ps-panel h3 { font-size: 20px; color: #cab0ff; }
+.ps-heading, .ps-layout { display: flex; justify-content: space-between; gap: 32px; }
+.ps-heading { align-items: center; }
+.ps-layout > div { flex: 1; }
+.ps-layout dl { flex: 1; display: grid; grid-template-columns: 120px 1fr; gap: 10px; margin: 0; overflow-wrap: anywhere; }
+.ps-layout dd { margin: 0; }
+.ps-caption, .ps-layout dt { color: #beb6c8; font-size: 13px; line-height: 1.6; }
+.ps-stats { display: flex; flex-wrap: wrap; gap: 48px; }
+.ps-stats strong { display: block; font-size: 26px; color: #cab0ff; }
+.ps-stats span { display: block; margin-top: 8px; }
+.ps-panel p, .ps-panel li { line-height: 1.7; }
+.ps-checks { columns: 2; padding-left: 20px; }
+.ps-checks li { break-inside: avoid; margin-bottom: 10px; }
+.ps-table-wrap { overflow-x: auto; }
+.ps-table-wrap table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.ps-table-wrap caption { text-align: left; color: #beb6c8; margin: 12px 0; }
+.ps-table-wrap th, .ps-table-wrap td { text-align: left; padding: 14px 10px; border-bottom: 1px solid #37303f; }
+.ps-panel summary { cursor: pointer; color: #cab0ff; padding: 12px 0; }
+@media(max-width: 760px) { .ps-heading, .ps-layout { flex-direction: column; gap: 16px; } .ps-panel { padding: 18px; } .ps-checks { columns: 1; } .ps-stats { gap: 24px; } }

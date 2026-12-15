@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Live Trading · Ponder Invest AI</title>
+  <link rel="stylesheet" href="/command/static/command.css">
+  <link rel="stylesheet" href="/static/command-v2-theme.css?v=1">
+  <link rel="stylesheet" href="/live-ui/live.css?v=1">
+</head>
+<body data-workspace="live">
+<a class="skip" href="#main">Skip to workspace</a>
+<aside class="sidebar" id="navigation">
+  <a href="/command/overview" class="brand" aria-label="Ponder Invest AI overview">
+    <svg class="dog-mark" viewBox="0 0 48 48" aria-hidden="true"><path d="M9 32V21l6-9 8 3 7-3 9 8-6 5v10h-6v-8H16v8H9zm7-12 4-3-5-2-3 7z" fill="currentColor"/><path d="m31 14 4-6 5 10-6 5M10 25l-5-5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+    <span>Ponder<span class="brand-secondary">INVEST AI</span></span>
+  </a>
+  <div class="nav-label">WORKSPACES</div>
+  <nav aria-label="Main navigation">{% for m in modules %}<a href="{{ '/command/live' if m.id == 'live' else '/command/' ~ m.id }}" {% if m.id == section %}aria-current="page"{% endif %}><span class="nav-number">{{ '%02d'|format(loop.index) }}</span>{{ m.label }}</a>{% endfor %}<a href="/command/monitor">Monitor</a><a href="/command/security">Security</a></nav>
+  <div class="sidebar-bottom"><span class="status-dot"></span> Live account<a href="/logout">Sign out ↗</a></div>
+</aside>
+<div class="app-frame">
+  <header class="topbar">
+    <button id="menu-toggle" class="icon-button" aria-label="Toggle navigation" aria-expanded="false" aria-controls="navigation">☰</button>
+    <div class="breadcrumb">Ponder <span>/</span> Live Trading</div>
+    <div class="critical-status"><span class="pill" id="top-mode">LIVE ACCOUNT</span><span class="header-status" id="fresh" role="status">Connecting</span></div>
+  </header>
+  <main id="main">
+    <div class="page-heading"><div><div class="eyebrow">PONDER / LIVE</div><h1>Live Trading</h1><p>Real-money account, bot controls, safety checks and research evidence. Nothing trades until you press Start.</p></div></div>
+    <div id="banner" class="lv-banner" hidden></div>
+
+    <section class="panel lv-control" aria-label="Bot control">
+      <div class="lv-state">
+        <span id="state" class="lv-badge">—</span>
+        <div><div id="reason" class="lv-reason">Loading…</div><div id="action" class="subtle"></div></div>
+      </div>
+      <div class="lv-buttons">
+        <button class="button lv-start" id="btn-start" data-act="start">Start trading</button>
+        <button class="button secondary" id="btn-pause" data-act="pause">Pause</button>
+        <button class="button secondary" id="btn-clear" data-act="clear-review" hidden>Clear review</button>
+      </div>
+      <div id="start-blockers" class="lv-blockers" hidden></div>
+      <p class="subtle lv-help">Start enables new entries only while every blocking check passes. Pause stops new entries at once; stop-loss protection keeps working. Pauses caused by loss limits or a review never resume on their own.</p>
+    </section>
+
+    <section class="metric-grid lv-metrics" aria-label="Account">
+      <div><div class="metric-label">Equity</div><div class="metric-value" id="m-equity">—</div><div class="metric-note" id="m-day">Today —</div></div>
+      <div><div class="metric-label">Cash</div><div class="metric-value" id="m-cash">—</div><div class="metric-note" id="m-bp">Buying power —</div></div>
+      <div><div class="metric-label">Positions</div><div class="metric-value" id="m-pos">—</div><div class="metric-note">Max 3 at once</div></div>
+      <div><div class="metric-label">Drawdown</div><div class="metric-value" id="m-dd">—</div><div class="metric-note">Review at 15%</div></div>
+      <div><div class="metric-label">Market</div><div class="metric-value" id="m-mkt">—</div><div class="metric-note" id="m-next">—</div></div>
+    </section>
+
+    <div class="lv-grid">
+      <section class="panel lv-wide"><div class="panel-heading"><h2>Positions</h2></div>
+        <div class="lv-scroll"><table><thead><tr><th>Symbol</th><th class="numeric">Qty</th><th class="numeric">Entry</th><th class="numeric">Price</th><th class="numeric">Value</th><th class="numeric">P/L</th></tr></thead><tbody id="t-pos"></tbody></table></div></section>
+      <section class="panel lv-wide"><div class="panel-heading"><h2>Open orders and stops</h2></div>
+        <div class="lv-scroll"><table><thead><tr><th>Symbol</th><th>Side</th><th class="numeric">Qty</th><th>Type</th><th class="numeric">Price</th><th>Status</th></tr></thead><tbody id="t-ord"></tbody></table></div></section>
+
+      <section class="panel"><div class="panel-heading"><h2>Readiness score</h2><span id="hs" class="lv-badge sm">—</span></div>
+        <div class="lv-body"><div class="lv-bar"><i id="hs-bar"></i></div><div id="hs-rows"></div>
+        <p class="subtle">Fixed rules, no AI deciding. 75+ normal, 55–74 stricter entries, below 55 or any hard fail pauses automatically. Market and health pauses resume after about 10 minutes of green.</p></div></section>
+      <section class="panel"><div class="panel-heading"><h2>Pre-start checks</h2></div><div class="lv-body" id="checks"></div></section>
+
+      <section class="panel"><div class="panel-heading"><h2>Research evidence</h2></div><div class="lv-body">
+        <div id="rg" class="lv-reg"></div><div id="strategy" class="subtle"></div>
+        <table><tbody id="t-ds"></tbody></table>
+        <h3 class="lv-h3">Recent research decisions</h3><table><tbody id="t-rd"></tbody></table></div></section>
+      <section class="panel"><div class="panel-heading"><h2>Risk limits</h2></div><div class="lv-body">
+        <table><tbody id="t-lim"></tbody></table><p class="subtle">Fixed in code. They cannot be changed from this page.</p></div></section>
+
+      <section class="panel lv-wide"><div class="panel-heading"><h2>Promotion gate</h2></div><div class="lv-body">
+        <p class="subtle" id="promo-note">Setup families must beat a strict walk-forward test before they can be considered for live use. This page only reports; you approve any promotion yourself.</p>
+        <div class="lv-scroll"><table><thead><tr><th>Setup family</th><th>Status</th><th class="numeric">Events</th><th class="numeric">Holdout avg</th><th class="numeric">t</th><th>Why not</th></tr></thead><tbody id="t-promo"></tbody></table></div></div></section>
+      <section class="panel lv-wide"><div class="panel-heading"><h2>Backtest of the live bot</h2></div><div class="lv-body">
+        <p class="subtle" id="replay-note">Loading…</p>
+        <div class="lv-scroll"><table><thead><tr><th>Window</th><th>Rules tested</th><th class="numeric">Trades</th><th class="numeric">Return</th><th class="numeric">Win</th><th class="numeric">Max dip</th><th class="numeric">Candidates → affordable</th></tr></thead><tbody id="t-replay"></tbody></table></div></div></section>
+      <section class="panel lv-wide"><div class="panel-heading"><h2>Real fills</h2></div><div class="lv-body"><div id="fills" class="subtle">Loading…</div></div></section>
+
+      <section class="panel"><div class="panel-heading"><h2>Order log</h2></div><div class="lv-body"><table><tbody id="t-int"></tbody></table></div></section>
+      <section class="panel"><div class="panel-heading"><h2>State history</h2></div><div class="lv-body"><table><tbody id="t-hist"></tbody></table></div></section>
+
+      <section class="panel lv-wide lv-danger"><div class="panel-heading"><h2>Close all positions</h2></div><div class="lv-body">
+        <p class="subtle">Separate from Pause. Cancels open orders, sells every position at market and pauses the bot. Requires typing CLOSE.</p>
+        <button class="button danger" data-act="close-all">Close all positions…</button></div></section>
+    </div>
+  </main>
+  <footer><span>Ponder Invest AI</span><span>Live account · money at risk</span></footer>
+</div>
+<dialog id="confirm"><form method="dialog"><h2 id="c-title"></h2><p id="c-text" class="subtle"></p><label>Type <b id="c-word"></b> to confirm<input id="c-input" autocomplete="off" spellcheck="false"></label><div class="lv-dlg"><button class="button secondary" value="cancel">Cancel</button><button class="button" id="c-go" value="ok" disabled>Confirm</button></div></form></dialog>
+<script src="/live-ui/live.js?v=2" defer></script>
+</body>
+</html>

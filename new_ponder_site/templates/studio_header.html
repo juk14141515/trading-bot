@@ -1,0 +1,19 @@
+{% set page_designs = {
+ '/profit': ('CAPITAL & PERFORMANCE', 'Your portfolio, in perspective.', 'Follow capital, exposure, and the story behind each decision.', 'mint', '01', 'Portfolio intelligence'),
+ '/profit-lab': ('EXPERIMENTS, NOT ORDERS', 'Make room for better ideas.', 'Compare opportunities and shadow outcomes before drawing conclusions.', 'purple', '02', 'Strategy laboratory'),
+ '/research': ('OBSERVE · QUESTION · VALIDATE', 'Find the signal. Keep the context.', 'Your market research, simulations, and evidence—organized for a clearer read.', 'purple', '03', 'Research desk'),
+ '/paper-switching': ('ADAPTIVE PAPER STRATEGIES', 'A decision needs a reason.', 'Trace entry-filter selection, constraints, and the evidence still needed.', 'blue', '04', 'Strategy control room'),
+ '/learning': ('PROCESS OVER PREDICTION', 'Build understanding, not just activity.', 'Track research progress and disciplined review. Points are not proof of profitability.', 'amber', '05', 'Learning studio'),
+ '/assistant': ('YOUR RESEARCH COPILOT', 'Less noise. More understanding.', 'Explore explanations drawn from saved research—not live investment instructions.', 'purple', '06', 'Ask Ponder'),
+ '/history': ('THE DECISION TRAIL', 'Every event tells part of the story.', 'Review the journal, exit reasons, and logs together. Source records may be incomplete.', 'blue', '07', 'Activity journal'),
+ '/profit/history': ('THE DECISION TRAIL', 'Every event tells part of the story.', 'Review the journal, exit reasons, and logs together. Source records may be incomplete.', 'blue', '07', 'Activity journal'),
+ '/settings': ('DESIGNED AROUND YOU', 'Your workspace. Your rhythm.', 'Tune appearance, focus, and research visibility. Display preferences never change trading risk.', 'purple', '08', 'Workspace preferences'),
+ '/build-plan': ('A DELIBERATE PATH FORWARD', 'Build with a purpose.', 'A roadmap for research capabilities, guardrails, and the next useful step.', 'mint', '09', 'Product roadmap'),
+ '/debug-snapshot': ('CONTEXT WITHOUT THE CLUTTER', 'A shared understanding.', 'Inspect and copy system context. Review private information before sharing.', 'blue', '10', 'System snapshot')
+} %}
+{% set design = page_designs.get(request.path, ('PONDER WORKSPACE', 'A clearer perspective.', 'Research informs. You decide.', 'purple', '00', 'Workspace')) %}
+<header class="studio-hero" data-accent="{{ design[3] }}">
+  <div class="studio-hero-copy"><p class="studio-eyebrow"><span class="studio-line"></span>{{ design[0] }}</p><h1>{{ design[1] }}</h1><p class="studio-description">{{ design[2] }}</p><div class="studio-hero-foot"><span class="studio-label">{{ design[5] }}</span><span>Research workspace <span aria-hidden="true">↗</span></span></div></div>
+  <div class="studio-art" aria-hidden="true"><div class="studio-orbit orbit-outer"></div><div class="studio-orbit orbit-inner"></div><div class="studio-core">p<span>.</span></div><span class="orbit-satellite satellite-one"></span><span class="orbit-satellite satellite-two"></span><span class="studio-index">{{ design[4] }} / PONDER</span></div>
+</header>
+<div class="studio-tools"><label>ON THIS PAGE <select data-section-jump aria-label="Jump to a section"><option value="">Choose a section</option></select></label><span class="studio-tools-note">{% if request.path in ['/profit', '/profit-lab', '/history', '/profit/history', '/research', '/learning', '/assistant'] %}Saved research & journal sources · not the overview's live broker feed{% else %}Read-only workspace · no execution controls{% endif %}</span><button type="button" data-studio-density aria-pressed="false">Compact view</button></div>

@@ -1,30 +1,55 @@
 <!doctype html>
 <html lang="en">
 <head>
+  <meta charset="utf-8">
   <title>Ponder Invest AI</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/paper_switching.css?v=1">
+  <link rel="stylesheet" href="/static/workspace.css?v=20261017">
+  <link rel="stylesheet" href="/static/studio.css?v=2">
+  <link rel="stylesheet" href="/static/research_lab.css?v=1">
+<link rel="stylesheet" href="/static/command-v2-theme.css?v=1">
 </head>
-<body>
+<body class="ponder-workspace" data-studio-page="{{ request.path.strip("/").replace("/", "-") or "overview" }}">
+  <a class="skip-link" href="#main">Skip to content</a>
   <aside class="side">
     <div class="brand"><span class="brand-mark">P</span> Ponder<span>AI</span></div>
     <p class="sub">Research-only command center</p>
-    <a class="{% if request.path == '/' %}active{% endif %}" href="/">Dashboard</a>
-    <a class="{% if request.path == '/profit' %}active{% endif %}" href="/profit">Profit Ops</a>
-    <a class="{% if request.path == '/profit-lab' %}active{% endif %}" href="/profit-lab">Profit Lab</a>
-    <a class="{% if request.path == '/research' %}active{% endif %}" href="/research">Research</a>
-    <a class="{% if request.path == '/assistant' %}active{% endif %}" href="/assistant">Ask Ponder</a>
-    <a class="{% if request.path == '/learning' %}active{% endif %}" href="/learning">Learning</a>
-    <a class="{% if request.path == '/build-plan' %}active{% endif %}" href="/build-plan">Build Plan</a>
-    <a class="{% if request.path == '/settings' %}active{% endif %}" href="/settings">Settings</a>
-    <a class="{% if request.path == '/history' or request.path == '/profit/history' %}active{% endif %}" href="/history">History</a>
-    <a class="{% if request.path == '/debug-snapshot' %}active{% endif %}" href="/debug-snapshot">Snapshot</a>
-    <a href="/logout">Logout</a>
+    <div class="env-badge {{ dashboard_env.get('badge_class', 'env-dev') }}">
+      <strong>{{ dashboard_env.get("label", "DEV DASHBOARD") }}</strong>
+      <span>{{ dashboard_env.get("subtitle", "Research/UI sandbox - not live") }}</span>
+    </div>
+    <a class="{% if request.path == '/' %}active{% endif %}" href="/"><i data-lucide="layout-dashboard"></i>Dashboard</a>
+    <a class="{% if request.path == '/profit' %}active{% endif %}" href="/profit"><i data-lucide="line-chart"></i>Profit Ops</a>
+    <a class="{% if request.path == '/profit-lab' %}active{% endif %}" href="/profit-lab"><i data-lucide="flask-conical"></i>Profit Lab</a>
+    <a class="{% if request.path == '/research' %}active{% endif %}" href="/research"><i data-lucide="search"></i>Research</a>
+    <a class="{% if request.path == '/research/pc' %}active{% endif %}" href="/research/pc"><i data-lucide="monitor"></i>PC Research Lab</a>
+    <a class="{% if request.path == '/paper-switching' %}active{% endif %}" href="/paper-switching"><i data-lucide="git-branch"></i>Paper Switching</a>
+    <a class="{% if request.path == '/assistant' %}active{% endif %}" href="/assistant"><i data-lucide="bot"></i>Ask Ponder</a>
+    <a class="{% if request.path == '/learning' %}active{% endif %}" href="/learning"><i data-lucide="graduation-cap"></i>Learning</a>
+    <a class="{% if request.path == '/build-plan' %}active{% endif %}" href="/build-plan"><i data-lucide="map"></i>Build Plan</a>
+    <a class="{% if request.path == '/settings' %}active{% endif %}" href="/settings"><i data-lucide="settings"></i>Settings</a>
+    <a class="{% if request.path == '/history' or request.path == '/profit/history' %}active{% endif %}" href="/history"><i data-lucide="history"></i>History</a>
+    <a class="{% if request.path == '/debug-snapshot' %}active{% endif %}" href="/debug-snapshot"><i data-lucide="clipboard-list"></i>Snapshot</a>
+    <a href="/logout"><i data-lucide="log-out"></i>Logout</a>
   </aside>
 
-  <main class="main">
+
+  <div class="workspace-frame">
+  <header class="workspace-topbar"><span>Workspace / <strong>Ponder Invest</strong></span><span class="mode-chip">RESEARCH &amp; PAPER</span></header>
+  <main class="main" id="main">
     {% block content %}{% endblock %}
   </main>
-  <script src="/static/site/js/app.js?v=consistency1"></script>
+  <footer class="workspace-footer">Ponder Invest AI <span>Research informs. You decide.</span></footer>
+  </div>
+  <script src="/static/vendor/chartjs/chart.umd.js"></script>
+  <script src="/static/vendor/tv/tv.js"></script>
+  <script src="/static/vendor/lucide/lucide.js"></script>
+  {% if request.path != "/" %}<script src="/static/site/js/app.js?v=decision-interface1"></script>{% endif %}
+  <script src="/static/site/js/paper_switching.js?v=1"></script>
+  {% block scripts %}{% endblock %}
+  <script src="/static/studio.js?v=2" defer></script>
+  {% if request.path == '/' %}<script src="/static/site/js/research_lab.js?v=1" defer></script>{% endif %}
 </body>
 </html>

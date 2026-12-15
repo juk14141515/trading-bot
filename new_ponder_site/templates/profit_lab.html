@@ -1,5 +1,7 @@
 {% extends "base.html" %}
 {% block content %}
+{% include "studio_header.html" %}
+<div class="studio-page">
 {% set metrics = profit.get("metrics", {}) %}
 {% set health = profit.get("health", {}) %}
 {% set latest = profit.get("latest", {}) %}
@@ -7,28 +9,38 @@
 {% set shadow = dashboard_data.get("top_shadow", {}) %}
 {% set market = dashboard_data.get("market", {}) %}
 {% set scanner = dashboard_data.get("scanner_top", []) %}
+{% set last_update = latest.get("updated_at", profit.get("updated_at", "unknown")) %}
+{% set market_open = market.get("market_open", market.get("is_open")) %}
+{% set data_quality = "Live" if market_open == true else ("Market Closed" if market_open == false else "Delayed") %}
+{% set lab_open_pl = latest.get("open_pl", 0) %}
 
 <header class="page-head">
   <div>
-    <h1>Profit Lab</h1>
+    <div class="legacy-page-title">Profit Lab</div>
     <p class="muted">Experimental analytics and research-only modules. Nothing here places trades.</p>
   </div>
-  <div class="status-pill">Safe lab</div>
+  <div class="page-actions">
+    <div class="status-pill">Safe lab</div>
+    <div class="status-pill {{ 'pill-good' if data_quality == 'Live' else ('pill-risk' if data_quality == 'Market Closed' else 'pill-warn') }}">{{ data_quality }}</div>
+    <div class="status-pill update-pill">Last update: {{ last_update }}</div>
+  </div>
 </header>
 
 <section class="grid">
-  <div class="card metric"><h3>AI Health</h3><div class="big">{{ health.get("score", 0) }}/100</div><p>{{ health.get("note", "Waiting for data.") }}</p></div>
-  <div class="card metric"><h3>Open P/L</h3><div class="big good">${{ latest.get("open_pl", 0)|round(2) }}</div><p>Unrealized</p></div>
-  <div class="card metric"><h3>Closed Net P/L</h3><div class="big">${{ metrics.get("net_closed_pnl", 0) }}</div><p>{{ metrics.get("closed_trades", 0) }} closed trades</p></div>
-  <div class="card metric"><h3>Learning Sample</h3><div class="big">{{ metrics.get("closed_trades", 0) }}</div><p>More real sells needed before automation.</p></div>
+  <div class="card metric metric-card hover-card"><h3>AI Health</h3><div class="big metric-warning">{{ health.get("score", 0) }}/100</div><p>{{ health.get("note", "Waiting for data.") }}</p></div>
+  <div class="card metric metric-card hover-card"><h3>Open P/L</h3><div class="big {{ 'metric-positive' if lab_open_pl|float >= 0 else 'metric-negative' }}">${{ lab_open_pl|round(2) }}</div><span class="metric-delta {{ 'metric-positive' if lab_open_pl|float >= 0 else 'metric-negative' }}">{{ 'Above' if lab_open_pl|float >= 0 else 'Below' }} flat</span><p>Unrealized</p></div>
+  <div class="card metric metric-card hover-card"><h3>Closed Net P/L</h3><div class="big metric-neutral">${{ metrics.get("net_closed_pnl", 0) }}</div><span class="metric-delta metric-neutral">{{ metrics.get("closed_trades", 0) }} samples</span><p>{{ metrics.get("closed_trades", 0) }} closed trades</p></div>
+  <div class="card metric metric-card hover-card"><h3>Learning Sample</h3><div class="big metric-warning">{{ metrics.get("closed_trades", 0) }}</div><p>More real sells needed before automation.</p></div>
 </section>
 
-<section class="card chart-card">
-  <div class="card-head">
-    <h2>Equity Lab Chart</h2>
-    <span class="muted">Large chart for scanning on desktop or mobile tunnel.</span>
+<section class="chart-stack">
+  <div class="card chart-card" data-expandable="chart">
+    <div class="card-head">
+      <h2>Equity Lab Chart</h2>
+      <span class="muted">Large chart for scanning on desktop or mobile tunnel.</span>
+    </div>
+    <canvas class="ponder-chart tall-chart" data-chart="equity" data-points='{{ profit.get("equity", []) | tojson }}'></canvas>
   </div>
-  <canvas class="ponder-chart tall-chart" data-chart="equity" data-points='{{ profit.get("equity", []) | tojson }}'></canvas>
 </section>
 
 <section class="split">
@@ -82,4 +94,5 @@
     <li>Use the Snapshot page when asking for help so the current module state is included.</li>
   </ul>
 </section>
+</div>
 {% endblock %}
