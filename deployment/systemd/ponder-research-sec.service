@@ -1,0 +1,32 @@
+[Unit]
+Description=Ponder bounded public SEC discovery and disclosure collector
+After=network-online.target
+[Service]
+Type=oneshot
+User=ponder-sec
+Group=ponder-sec
+WorkingDirectory=/opt/ponder-research-team
+EnvironmentFile=/etc/ponder-research-team/sec.env
+ExecStart=/opt/ponder-research-team/venv/bin/python -I -B /opt/ponder-research-team/research_sec_runner.py --state /var/lib/ponder-research-sec --publish /srv/ponder-research-sec
+StateDirectory=ponder-research-sec
+ReadWritePaths=/var/lib/ponder-research-sec /srv/ponder-research-sec
+UMask=0027
+ProtectSystem=strict
+ProtectHome=yes
+InaccessiblePaths=/srv/ponder-research-team /srv/ponder-team-observations /var/lib/ponder-research-team
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+TasksMax=8
+MemoryMax=128M
+CPUQuota=15%
+Nice=15
+TimeoutStartSec=180
+[Install]
+WantedBy=multi-user.target

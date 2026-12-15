@@ -1,0 +1,68 @@
+"""Authenticated, read-only visibility into the independent research team."""
+import json
+import hashlib
+import io
+import time
+import zipfile
+from pathlib import Path
+from flask import jsonify, redirect, render_template, request, send_file, session
+
+
+def register(app, report=Path('/srv/ponder-research-team/latest.json')):
+    @app.get('/command/team')
+    def research_team_page():
+        if session.get('authenticated') is not True:return redirect('/login')
+        from new_ponder_site.command_center.modules import MODULES
+        return render_template('research_team.html',modules=MODULES)
+
+    @app.get('/api/research/team')
+    def research_team_status():
+        if session.get('authenticated') is not True:return jsonify(error='Sign in required'),401
+        try:
+            if report.is_symlink() or report.stat().st_size>2_000_000:raise ValueError('Invalid report')
+            raw=report.read_bytes();value=json.loads(raw)
+            if value.get('version')!=1:raise ValueError('Unsupported report')
+            age=time.time()-value['last_tick']
+            value['fresh']=0<=age<720
+            value['age_seconds']=round(age)
+            etag=hashlib.sha256(raw+str(value['fresh']).encode()).hexdigest()
+            if request.if_none_match.contains(etag):
+                response=app.response_class(status=304);response.set_etag(etag)
+                response.headers['Cache-Control']='private, no-store';return response
+        except (OSError,ValueError,TypeError,KeyError):
+            value={'fresh':False,'state':'unavailable','roles':[],'activity':[],
+                   'execution_enabled':False,'message':'Research team report is not available yet.'}
+        response=jsonify(value);response.headers['Cache-Control']='private, no-store'
+        if value.get('version')==1:response.set_etag(etag)
+        return response
+
+    @app.get('/command/team/worker.zip')
+    def research_team_download():
+        if session.get('authenticated') is not True:return redirect('/login')
+        response=send_file('/opt/ponder-research-team/downloads/Ponder-Research-Team.zip',as_attachment=True,download_name='Ponder-Research-Team.zip')
+        response.headers['Cache-Control']='private, no-store';return response
+
+    @app.get('/command/team/inputs.zip')
+    def research_team_input_snapshot():
+        if session.get('authenticated') is not True:return redirect('/login')
+        # A fixed, bounded export for the owner's PC; no paths or URLs come from the request.
+        market=Path('/srv/ponder-research-data');manifest=json.loads((market/'manifest.json').read_text())
+        paths=[(market/'manifest.json','market/manifest.json')]
+        for row in manifest.get('datasets',[])[:32]:
+            identifier=row.get('id','')
+            if len(identifier)==64 and all(c in '0123456789abcdef' for c in identifier):
+                paths.append((market/(identifier+'.json'),'market/'+identifier+'.json'))
+        paths.extend((Path('/home/ubuntu/ponder-live/data/research')/name,'curated/'+name) for name in ('events.csv','manifest.json'))
+        paths.extend((Path('/srv/ponder-team-observations')/name,name) for name in ('health.json','bot_status.json','operations.json','account.json','security.json','news.json'))
+        paths.extend([(Path('/srv/ponder-research-sec/latest.json'),'sec/latest.json'),
+                      (Path('/home/ubuntu/trading-bot/top_10_candidates_v2.json'),'candidates.json')])
+        total=0;buffer=io.BytesIO()
+        with zipfile.ZipFile(buffer,'w',zipfile.ZIP_DEFLATED) as archive:
+            for path,name in paths:
+                if path.is_symlink() or not path.is_file():continue
+                size=path.stat().st_size
+                if size>8_000_000 or total+size>16_000_000:return jsonify(error='Snapshot exceeds export limits'),413
+                total+=size;archive.writestr(name,path.read_bytes())
+        buffer.seek(0)
+        response=send_file(buffer,as_attachment=True,download_name='Ponder-Team-Inputs.zip',mimetype='application/zip')
+        response.headers['Cache-Control']='private, no-store';return response

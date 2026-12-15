@@ -967,5 +967,8 @@ register_dot_monitor(app)
 from new_ponder_site.request_observability import install as install_request_observability
 install_request_observability(app)
 
+from new_ponder_site.research_team_views import register as register_research_team
+register_research_team(app)
+
 if __name__ == "__main__":
     app.run(host=DASHBOARD_HOST, port=DASHBOARD_PORT)
