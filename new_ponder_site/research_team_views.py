@@ -6,6 +6,7 @@ import time
 import zipfile
 from pathlib import Path
 from flask import jsonify, redirect, render_template, request, send_file, session
+from ponder_team_brief import brief
 
 
 def register(app, report=Path('/srv/ponder-research-team/latest.json')):
@@ -25,6 +26,7 @@ def register(app, report=Path('/srv/ponder-research-team/latest.json')):
             age=time.time()-value['last_tick']
             value['fresh']=0<=age<720
             value['age_seconds']=round(age)
+            value['brief']=brief(value)
             notification_raw=b''
             try:
                 with open('/srv/ponder-research-notify/latest.json','rb') as handle:

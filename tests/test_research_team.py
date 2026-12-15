@@ -35,6 +35,8 @@ class ResearchStatistics(unittest.TestCase):
         data=source();data['account']={'broker_ok':True,'equity':'500','positions':None,'positions_known':False}
         result=analysts.portfolio_risk(data,NOW,{})
         self.assertIsNone(result['metrics']['gross_equity_pct'])
+        self.assertTrue(any('unknown' in finding for finding in result['findings']))
+        self.assertFalse(any('No positions observed' in finding for finding in result['findings']))
         data['account'].update(positions_known=True,positions=[{'market_value':'100'}])
         self.assertEqual(analysts.portfolio_risk(data,NOW,{})['metrics']['gross_equity_pct'],20)
 

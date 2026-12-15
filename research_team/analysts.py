@@ -174,7 +174,8 @@ def portfolio_risk(source,now,previous):
     gross=sum(abs(float(p['value'])) for p in known)
     findings=[]
     if len(known)!=len(positions):findings.append('Some position valuations are missing')
-    if not positions:findings.append('No positions observed; live stop placement has not been exercised by this sample')
+    if not available:findings.append('Current positions are unknown because the account observer is unavailable; this is not evidence of an empty account.')
+    elif not positions:findings.append('No positions observed; live stop placement has not been exercised by this sample')
     return result('completed' if available else 'blocked','Exposure and concentration review',findings,
                   {'positions':len(positions) if available else None,'health_reported_positions':account.get('health_reported_positions'),
                    'gross_value':gross if available else None,

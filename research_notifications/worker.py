@@ -9,6 +9,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 from .delivery import send_discord, send_ntfy
+from ponder_team_brief import message_brief
 
 LINK = 'https://dashboard.ponderinvestai.com/command/team'
 ZONE = ZoneInfo('America/Phoenix')
@@ -96,12 +97,12 @@ def tick(report, state, now):
             lines.append('Weekday research recap (Arizona time).')
         else:
             lines.append('Research team changes since the last update:')
-        lines.append(f"Team report: {'fresh' if fresh else 'unavailable or stale'}. {len(roles)} specialists reported.")
-        chosen = labels if kind in ('activation', 'recap') else {k: labels[k] for k in sorted(pending) if k in labels}
-        for key, label in list(chosen.items())[:12]:
-            lines.append('• ' + label)
-        lines.extend(['Research findings require review. No trading settings changed.', LINK])
-        message = '\n'.join(lines)[:1700]
+        if kind == 'changes':
+            names = [labels[k].split(':')[0] for k in sorted(pending) if k in labels]
+            if names:lines.append('Changed: ' + ', '.join(names[:6]))
+        lines.extend(message_brief(report, now))
+        footer = '\nNo trading settings changed.\n' + LINK
+        message = '\n'.join(lines)[:1700-len(footer)] + footer
         event = {'id': hashlib.sha256(f'{now}:{kind}:{message}'.encode()).hexdigest(),
                  'kind': kind, 'created_at': now, 'message': message, 'channels': {}}
         state['pending'] = event
