@@ -1,0 +1,9 @@
+[Unit]
+Description=Check for meaningful Ponder team updates
+[Timer]
+OnBootSec=120
+OnUnitActiveSec=60
+AccuracySec=10
+Persistent=true
+[Install]
+WantedBy=timers.target

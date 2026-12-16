@@ -1,0 +1,9 @@
+[Unit]
+Description=Keep Ponder research assignments progressing
+[Timer]
+OnBootSec=45s
+OnUnitInactiveSec=300s
+RandomizedDelaySec=10s
+Unit=ponder-research-team.service
+[Install]
+WantedBy=timers.target

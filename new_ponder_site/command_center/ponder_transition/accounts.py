@@ -5,6 +5,7 @@ import os
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
+from urllib.error import HTTPError, URLError
 
 
 PROFILES = {
@@ -153,8 +154,17 @@ class AccountMonitor:
             final_account = client.get("account", period)
             if account_reference(final_account.get("id")) != reference:
                 raise CollectionUnavailable("ACCOUNT_CHANGED_DURING_COLLECTION")
-        except Exception:
+        except Exception as error:
+            # Only fixed diagnostic codes leave the credential-bearing process.
+            code = 'ACCOUNT_COLLECTION_FAILED'
+            if isinstance(error, HTTPError):
+                code = 'ACCOUNT_AUTH_REJECTED' if error.code in (401, 403) else 'ACCOUNT_PROVIDER_UNAVAILABLE'
+            elif isinstance(error, (URLError, OSError)):
+                code = 'ACCOUNT_NETWORK_UNAVAILABLE'
+            elif isinstance(error, CollectionUnavailable):
+                code = 'ACCOUNT_RESPONSE_INVALID'
             return {**result, "status": "ACCOUNT_COLLECTION_UNAVAILABLE", "connected": False,
+                    "failure_code": code,
                     "identity_verified": False, "account_ref": None, "account": None,
                     "positions": None, "positions_known": False, "open_orders": None,
                     "orders_known": False, "history": None}

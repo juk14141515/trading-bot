@@ -1,0 +1,27 @@
+[Unit]
+Description=Ponder research input observer (read-only, no broker credentials)
+[Service]
+Type=oneshot
+User=ubuntu
+WorkingDirectory=/opt/ponder-research-team
+ExecStart=/opt/ponder-research-team/venv/bin/python -I -B /opt/ponder-research-team/research_team_observer.py --inputs /run/ponder-team-observer --publish /srv/ponder-team-observations
+RuntimeDirectory=ponder-team-observer
+BindReadOnlyPaths=-/home/ubuntu/ponder-live/data/health.json:/run/ponder-team-observer/health.json
+BindReadOnlyPaths=-/home/ubuntu/trading-bot/bot_status.json:/run/ponder-team-observer/bot_status.json
+BindReadOnlyPaths=-/srv/ponder-operations/status.json:/run/ponder-team-observer/operations.json
+BindReadOnlyPaths=-/var/lib/ponder-security/status.json:/run/ponder-team-observer/security.json
+BindReadOnlyPaths=-/srv/ponder-research-news/latest.json:/run/ponder-team-observer/news.json
+BindReadOnlyPaths=-/home/ubuntu/trading-bot/transition_state/account/latest.json:/run/ponder-team-observer/account.json
+ReadWritePaths=/srv/ponder-team-observations
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX
+CapabilityBoundingSet=
+MemoryMax=64M
+CPUQuota=5%
+Nice=15
+TimeoutStartSec=30

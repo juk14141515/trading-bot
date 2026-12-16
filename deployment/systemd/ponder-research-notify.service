@@ -1,0 +1,33 @@
+[Unit]
+Description=Ponder research updates to owner (no trading access)
+After=network-online.target
+[Service]
+Type=oneshot
+User=ponder-team-notify
+Group=ponder-team-notify
+WorkingDirectory=/opt/ponder-research-notify
+ExecStart=/usr/bin/python3 -I -B /opt/ponder-research-notify/research_notify_runner.py
+EnvironmentFile=/etc/ponder-research-notify/destinations.env
+RuntimeDirectory=ponder-research-notify
+StateDirectory=ponder-research-notify
+BindReadOnlyPaths=/srv/ponder-research-team/latest.json:/run/ponder-research-notify/team.json
+ReadWritePaths=/var/lib/ponder-research-notify /srv/ponder-research-notify
+InaccessiblePaths=/srv/ponder-team-observations /var/lib/ponder-research-team
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+UMask=0022
+MemoryMax=64M
+CPUQuota=5%
+TasksMax=4
+TimeoutStartSec=45
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,21 @@
+[Unit]
+Description=Ponder current research news from existing Finnhub feed
+After=network-online.target
+[Service]
+Type=oneshot
+User=ponder-news
+Group=ponder-news
+ExecStart=/usr/bin/python3 -I -B /opt/ponder-research-news/research_news_refresh.py
+EnvironmentFile=/etc/ponder-research-news/feed.env
+ProtectHome=yes
+ProtectSystem=strict
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+ReadWritePaths=/srv/ponder-research-news
+UMask=0022
+MemoryMax=64M
+CPUQuota=5%
+TimeoutStartSec=30
