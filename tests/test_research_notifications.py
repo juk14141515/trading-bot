@@ -6,6 +6,7 @@ import tempfile
 import unittest
 
 from research_notifications.worker import ZONE, run, tick
+from ponder_attention import signature
 
 
 NOW = datetime(2026, 12, 15, 15, tzinfo=ZONE).timestamp()
@@ -17,6 +18,16 @@ def report(now=NOW):
 
 
 class TeamMessages(unittest.TestCase):
+    def test_unseen_operational_reminder_stops_after_acknowledgement(self):
+        morning=NOW-6*3600
+        state=tick(report(morning),{},morning);state.pop('pending')
+        later=morning+7200
+        tick(report(later),state,later)
+        self.assertEqual(state.pop('pending')['kind'],'reminder')
+        state['_attention_receipt']={'signature':signature(report(later+7200),later+7200),'acknowledged':True}
+        tick(report(later+7200),state,later+7200)
+        self.assertNotIn('pending',state)
+
     def test_timestamp_and_metric_updates_do_not_repeat_alerts(self):
         state = tick(report(), {}, NOW)
         state.pop('pending')

@@ -750,7 +750,7 @@ def build_snapshot():
 
 @app.before_request
 def require_login():
-    if request.endpoint in {"ponder_dot.home", "ponder_dot.enroll"}:
+    if request.endpoint in {"ponder_dot.home", "ponder_dot.enroll", "ponder_conversation.worker_claim", "ponder_conversation.worker_result", "ponder_conversation.phone_turn"}:
         return None
     allowed = (
         request.endpoint in {"login", "static"}
@@ -969,6 +969,9 @@ install_request_observability(app)
 
 from new_ponder_site.research_team_views import register as register_research_team
 register_research_team(app)
+
+from new_ponder_site.conversation_views import register as register_conversation
+register_conversation(app)
 
 if __name__ == "__main__":
     app.run(host=DASHBOARD_HOST, port=DASHBOARD_PORT)

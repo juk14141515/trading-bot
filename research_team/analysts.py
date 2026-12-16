@@ -147,6 +147,7 @@ def bot_observer(source, now, previous):
     blockers=[r.get('name','Unknown check') for r in health.get('rows',[]) if r.get('hard_red')]
     account=source.get('account',{})
     if account.get('broker_ok') is False:issues.append('Existing account-observer report unavailable; live broker connectivity is not inferred')
+    if account.get('failure_code')=='ACCOUNT_AUTH_REJECTED':issues.append('The dedicated account-observer credentials were rejected. Replace them through the private server configuration; do not copy execution credentials into research workers.')
     if account.get('research_block'):issues.append('Entry gate active: '+str(account['research_block'])[:300])
     return result('needs_review' if issues or blockers else 'completed','Read-only bot operations review',
                   issues+blockers+['Paper entry holds and intentionally muted paper notifications are retained.'],
@@ -232,7 +233,7 @@ def security_analyst(source,now,previous):
     return result('needs_review' if failures else 'completed','Defensive security and isolation checks',
                   failures+['Existing security-watch findings require verification; an inventory change alone does not establish compromise.',
                             'These bounded offline checks are not a full penetration test. SSH, firewall and live controls are not automatically rewritten.'],
-                  {'source_age_seconds':round(age),'reported_checks':checks,'offline_contracts':contracts})
+                  {'source_age_seconds':round(age),'reported_checks':checks,'journal_observation_error':report.get('journal_error'),'offline_contracts':contracts})
 
 
 def qa_tester(source,now,previous):

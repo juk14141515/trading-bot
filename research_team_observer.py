@@ -14,7 +14,7 @@ def observe(inputs,output):
     fields={'health.json':('at','hard','level','positions','protected','rows','score','state'),
             'bot_status.json':('trading_state','status_updated_at','why_not_trading'),
             'operations.json':('checks','healthy','market','observed_at','schema_version'),
-            'security.json':('version','checked_at','checks','scope'),
+            'security.json':('version','checked_at','checks','scope','journal_error'),
             'news.json':('updated_at','news','status')}
     for name,allowed in fields.items():
         data=read_json(Path(inputs)/name,65536)
@@ -34,7 +34,8 @@ def observe(inputs,output):
              'positions':existing.get('positions') if verified and existing.get('positions_known') is True else None,
              'positions_known':verified and existing.get('positions_known') is True,
              'orders':existing.get('open_orders') if verified and existing.get('orders_known') is True else None,
-             'health_reported_positions':health.get('positions'),'status':existing.get('status','observer_unavailable')}
+             'health_reported_positions':health.get('positions'),'status':existing.get('status','observer_unavailable'),
+             'failure_code':existing.get('failure_code') if existing.get('failure_code') in ('ACCOUNT_AUTH_REJECTED','ACCOUNT_PROVIDER_UNAVAILABLE','ACCOUNT_NETWORK_UNAVAILABLE','ACCOUNT_RESPONSE_INVALID','ACCOUNT_COLLECTION_FAILED') else None}
     save(Path(output)/'account.json',account)
 
 

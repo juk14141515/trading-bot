@@ -1,0 +1,8 @@
+[Unit]
+Description=Answer queued Ponder conversations without depending on the PC
+[Timer]
+OnBootSec=30
+OnUnitActiveSec=3
+AccuracySec=1
+[Install]
+WantedBy=timers.target

@@ -10,6 +10,7 @@ from zoneinfo import ZoneInfo
 
 from .delivery import send_discord, send_ntfy
 from ponder_team_brief import message_brief
+from ponder_attention import signature as attention_signature, receipt as attention_receipt
 
 LINK = 'https://dashboard.ponderinvestai.com/command/team'
 ZONE = ZoneInfo('America/Phoenix')
@@ -81,6 +82,13 @@ def tick(report, state, now):
     quiet = local.hour < 7 or local.hour >= 21
     recap = local.weekday() < 5 and (local.hour, local.minute) >= (16, 15)
     recap_key = local.date().isoformat()
+    signature=attention_signature(report,now)
+    acknowledgement=state.get('_attention_receipt',{})
+    if signature!=state.get('attention_signature'):
+        state.update(attention_signature=signature,last_attention_reminder=now,attention_reminders=0)
+    if state.get('attention_day')!=recap_key:
+        state.update(attention_day=recap_key,attention_reminders=0)
+    acknowledged=signature and acknowledgement.get('signature')==signature and (acknowledgement.get('acknowledged') is True or acknowledgement.get('snooze_until',0)>now)
     kind = None
     if not state.get('activated'):
         kind = 'activation'
@@ -89,12 +97,18 @@ def tick(report, state, now):
             kind = 'recap'
         elif pending and now - state.get('last_created', 0) >= 3600:
             kind = 'changes'
+        elif signature and not acknowledged and state.get('attention_reminders',0)<3 and now-state.get('last_attention_reminder',now)>=7200:
+            kind='reminder'
     if kind:
         lines = []
         if kind == 'activation':
             lines.append('Research team updates are enabled. Meaningful changes plus one weekday afternoon recap; quiet hours 9pm-7am Arizona.')
         elif kind == 'recap':
             lines.append('Weekday research recap (Arizona time).')
+        elif kind == 'reminder':
+            lines.append('Follow-up: an operational research issue still needs attention. Mark it seen or snooze it at https://dashboard.ponderinvestai.com/command/voice')
+            state['last_attention_reminder']=now
+            state['attention_reminders']=state.get('attention_reminders',0)+1
         else:
             lines.append('Research team changes since the last update:')
         if kind == 'changes':
@@ -108,6 +122,7 @@ def tick(report, state, now):
         state['pending'] = event
         state['activated'] = True
         state['last_created'] = now
+        state['last_attention_reminder'] = now
         if recap:
             state['recap'] = recap_key
         pending.clear()
@@ -134,7 +149,9 @@ def run(report_path, state_dir, publish_dir, now=None, senders=None, environ=Non
             report = {}
         # Never overwrite a still-pending delivery, even during initial activation.
         if not state.get('pending'):
+            state['_attention_receipt']=attention_receipt()
             tick(report, state, now)
+            state.pop('_attention_receipt',None)
         else:
             _, seen, _, _ = observations(report, now)
             old = state.get('observed', {})
@@ -165,7 +182,7 @@ def run(report_path, state_dir, publish_dir, now=None, senders=None, environ=Non
                 state['last_event'] = event
                 state.pop('pending')
         latest = state.get('pending') or state.get('last_event') or {}
-        public = {'at': now, 'policy': 'Meaningful changes + weekday 16:15 recap; America/Phoenix; quiet 21:00–07:00',
+        public = {'at': now, 'policy': 'Meaningful changes + weekday 16:15 recap; America/Phoenix; quiet 21:00–07:00; unseen operational follow-ups every 2h, max 3/day',
                   'summary': latest.get('message', 'No update yet'), 'event_at': latest.get('created_at'),
                   'channels': latest.get('channels', {}), 'pending': bool(state.get('pending')),
                   'device_receipt': 'unconfirmed'}

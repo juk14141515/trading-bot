@@ -1,0 +1,14 @@
+[Unit]
+Description=One owner-requested Ponder conversational test call
+After=network-online.target
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I -B /opt/ponder-voice/ponder_phone_test.py
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/ponder-voice /var/lib/ponder-conversation
+UMask=0077
+MemoryMax=64M
+TimeoutStartSec=20

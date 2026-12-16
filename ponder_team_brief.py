@@ -53,6 +53,9 @@ def brief(report, now=None):
             why = 'The matched closed-trade export has zero rows. This does not establish that no orders or fills occurred.'
         if state == 'failed':
             title, why, action = 'Task failed', 'The specialist could not finish its assignment.', 'Inspect the task error in the activity feed, repair the isolated input or worker, then verify its next scheduled run.'
+        if identifier=='bot_observer' and any('credentials were rejected' in str(item) for item in role.get('findings',[])):
+            why='The broker rejected the dedicated account-observer credentials. This is separate from the live engine connection.'
+            action='Open Talk to Ponder → Repair account visibility, and enter replacement dedicated observer credentials. The account identity is checked before saving; never paste keys into a conversation.'
         evidence = {'role': identifier, 'checked_at': role.get('checked_at'), 'analysis_at': role.get('analysis_at'), 'revision': role.get('revision')}
         card = {'id': identifier, 'name': role.get('name', identifier), 'group': GROUPS.get(identifier, 'Research'),
                 'state': state, 'label': LABELS.get(state, 'Waiting'), 'title': title, 'why': why,
