@@ -1,0 +1,8 @@
+[Unit]
+Description=Refresh secret-free observations for the research team
+[Timer]
+OnBootSec=20s
+OnUnitInactiveSec=60s
+Unit=ponder-team-observer.service
+[Install]
+WantedBy=timers.target

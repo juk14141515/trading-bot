@@ -1,0 +1,8 @@
+[Unit]
+Description=Observe new scanner publications every minute under frozen research rules
+[Timer]
+OnBootSec=90
+OnUnitActiveSec=60
+AccuracySec=5
+[Install]
+WantedBy=timers.target

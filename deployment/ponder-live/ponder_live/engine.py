@@ -146,7 +146,11 @@ class Engine:
                 self.c.require_review(f'{sym}: conflicting exit orders')
                 continue
             if cov < q:
-                missing = int(q - cov)
+                missing_qty = q - cov
+                if missing_qty != missing_qty.to_integral_value():
+                    self.c.require_review(f'{sym}: fractional stop shortfall needs manual handling')
+                    continue
+                missing = int(missing_qty)
                 entry, cur = D(str(p['avg_entry_price'])), D(str(p.get('current_price', p['avg_entry_price'])))
                 stop = min(entry * (1 - self.L['stop_loss_pct']), cur * D('0.99')).quantize(D('0.01'), ROUND_DOWN)
                 cid = f'pl-stop-{sym}-{uuid.uuid4().hex[:10]}'

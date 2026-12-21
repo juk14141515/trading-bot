@@ -5,6 +5,8 @@ from ponder_live.evidence import Evidence
 from ponder_live.control import PAUSED, RUNNING, REVIEW
 from ponder_live import health as H
 from ponder_live.config import LIMITS
+from ponder_live.maturity import FIELDS
+from tests.maturity_fixtures import seed, stamp
 
 
 def write_ev(root, name, rows, cols):
@@ -22,6 +24,7 @@ class A(Base):
     def setUp(self):
         super().setUp()
         self.root = tempfile.mkdtemp(); regime(self.root, 60)
+        self.calendar = seed(self.d)
         self.ev = Evidence(self.root, self.d)
         self.e.ev = self.ev
         self.sent = []
@@ -36,9 +39,9 @@ class A(Base):
         p = os.path.join(self.d, 'research', 'events.csv')
         new = not os.path.exists(p)
         with open(p, 'a', newline='') as h:
-            w = csv.DictWriter(h, ['family', 'symbol', 'valid', 'bracket_5d', 'ret_5d']); new and w.writeheader()
+            w = csv.DictWriter(h, ['family', 'symbol', 'session', 'valid', 'bracket_5d', 'ret_5d'] + FIELDS); new and w.writeheader()
             for v in vals:
-                w.writerow({'family': fam, 'symbol': sym, 'valid': 1, 'bracket_5d': v, 'ret_5d': v if ret5 else ''})
+                w.writerow(stamp({'family': fam, 'symbol': sym, 'session': '2026-03-02', 'valid': 1, 'bracket_5d': v, 'ret_5d': v if ret5 else ''}, self.calendar))
 
     def test_biased_dataset_quarantined(self):
         for i in range(60): self.ev_rows('nm', 'S%d' % i, [1.0])

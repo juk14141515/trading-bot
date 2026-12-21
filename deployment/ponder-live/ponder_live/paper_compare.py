@@ -4,12 +4,15 @@ A) The paper bot's 8 real completed fill-adjusted trades (Aug 25-Sep 25 2026): c
 B) The paper strategy router ('switching': trend_continuation_v1 / trend_pullback_v1) decisions Oct 20-Nov 4 2026, replayed forward
    on daily bars with the live exits (6% stop / 12% target / 5 sessions / 0.10% cost) under live sizing and live score floors.
 Limits: the paper router's own exit logic (trailing stops) is not reproduced; entries fill at the recorded scanner price."""
-import json, os, sqlite3, sys
+import json, os, sqlite3, sys, time
 from datetime import date, datetime
 from decimal import Decimal as D
 from zoneinfo import ZoneInfo
 
 from .config import LIMITS as LIM
+from .maturity import Calendar, MaturityError, valid_bar
+from .replay_evidence import METHOD
+from .util import atomic_write_json
 from .replay import load_bars, load_events, run_window, COST, HOLD, START
 from .sizing import plan_entry, NoSize
 
@@ -26,32 +29,15 @@ def sim(signals, bars, sessions, L, fractional=False, max_pos=None):
     for s in signals:
         by_day.setdefault(s['day'], []).append(s)
     cash, pos, trades, ec, dt = D(str(START)), [], [], [], {}
-    for d in sessions:
-        for p in list(pos):
-            if p['day'] >= d:
-                continue
-            b = bars.get(p['sym'], {}).get(d)
-            if not b:
-                continue
-            p['age'] += 1
-            px = None
-            if b['o'] <= p['stop']: px, why = b['o'], 'stop(gap)'
-            elif b['l'] <= p['stop']: px, why = p['stop'], 'stop'
-            elif b['o'] >= p['take']: px, why = b['o'], 'target(gap)'
-            elif b['h'] >= p['take']: px, why = p['take'], 'target'
-            elif p['age'] >= HOLD: px, why = b['c'], 'time'
-            if px is not None:
-                vi, vo = p['entry'] * p['qty'], px * p['qty']
-                pnl = vo - vi - COST * vi
-                cash += D(str(vo - COST * vi))
-                trades.append(dict(sym=p['sym'], day=p['day'], exit_day=d, entry=p['entry'], exit=round(px, 2), qty=p['qty'], pnl=round(pnl, 2),
-                                   ret_pct=round(pnl / vi * 100, 2), why=why, profile=p.get('profile')))
-                pos.remove(p)
+    for si, d in enumerate(sessions):
         for s in sorted(by_day.get(d, []), key=lambda s: -s['score']):
             if any(p['sym'] == s['sym'] for p in pos) or dt.get(d, 0) >= L['max_trades_per_day'] or len(pos) >= L['max_positions']:
                 continue
             price = D(str(s['price']))
-            gross = sum(D(str(p['entry'])) * D(str(p['qty'])) for p in pos)
+            prior=sessions[si-1] if si else None
+            if any(p['day']<d and prior not in bars.get(p['sym'],{}) for p in pos):
+                raise MaturityError('Prior comparison valuation unavailable')
+            gross = sum(D(str(p['entry'] if p['day']==d else bars[p['sym']][prior]['c'])) * D(str(p['qty'])) for p in pos)
             eq = cash + gross
             try:
                 if fractional:
@@ -66,6 +52,26 @@ def sim(signals, bars, sessions, L, fractional=False, max_pos=None):
             cash -= plan['price'] * D(str(plan['qty']))
             pos.append(dict(sym=s['sym'], qty=plan['qty'], entry=float(plan['price']), stop=float(plan['stop']), take=float(plan['take']), day=d, age=0, profile=s.get('profile')))
             dt[d] = dt.get(d, 0) + 1
+        for p in list(pos):
+            if p['day'] >= d:
+                continue
+            b = bars.get(p['sym'], {}).get(d)
+            if not valid_bar(b):
+                raise MaturityError('Open comparison position lacks completed prices')
+            p['age'] += 1
+            px = None
+            if b['o'] <= p['stop']: px, why = b['o'], 'stop(gap)'
+            elif b['o'] >= p['take']: px, why = b['o'], 'target(gap)'
+            elif b['l'] <= p['stop']: px, why = p['stop'], 'stop'
+            elif b['h'] >= p['take']: px, why = p['take'], 'target'
+            elif p['age'] >= HOLD: px, why = b['c'], 'time'
+            if px is not None:
+                vi, vo = p['entry'] * p['qty'], px * p['qty']
+                pnl = vo - vi - COST * vi
+                cash += D(str(vo - COST * vi))
+                trades.append(dict(sym=p['sym'], day=p['day'], exit_day=d, entry=p['entry'], exit=round(px, 2), qty=p['qty'], pnl=round(pnl, 2),
+                                   ret_pct=round(pnl / vi * 100, 2), why=why, profile=p.get('profile')))
+                pos.remove(p)
         mv = sum(float(bars.get(p['sym'], {}).get(d, {}).get('c', p['entry'])) * p['qty'] for p in pos)
         ec.append(float(cash) + mv)
     peak, mdd = START, 0.0
@@ -81,14 +87,14 @@ def outcome(sym, day, price, bars, sessions):
     """Independent 5-session bracket outcome of a signal (stop first), as a % return after cost."""
     stop, take = price * (1 - float(LIM['stop_loss_pct'])), price * (1 + float(LIM['take_profit_pct']))
     after = [d for d in sessions if d > day][:HOLD]
-    if len(after) < HOLD:
+    if len(after) < HOLD or any(not valid_bar(bars.get(sym,{}).get(d)) for d in after):
         return None
     for i, d in enumerate(after):
         b = bars.get(sym, {}).get(d)
         if not b: return None
         if b['o'] <= stop: return (b['o'] / price - 1) * 100 - COST * 100
-        if b['l'] <= stop: return (stop / price - 1) * 100 - COST * 100
         if b['o'] >= take: return (b['o'] / price - 1) * 100 - COST * 100
+        if b['l'] <= stop: return (stop / price - 1) * 100 - COST * 100
         if b['h'] >= take: return (take / price - 1) * 100 - COST * 100
         if i == HOLD - 1: return (b['c'] / price - 1) * 100 - COST * 100
 
@@ -100,8 +106,10 @@ def stats(rs):
 
 
 def main():
-    bars = load_bars(HOME + '/data/research/bars')
-    cal = sorted(bars['SPY'])
+    calendar = Calendar.load(HOME + '/data/research/calendar.json', time.time())
+    bars = load_bars(HOME + '/data/research/bars', calendar)
+    cal = [d for d in calendar.sessions if min(bars['SPY'])<=d<=calendar.completed_through()]
+    if any(d not in bars['SPY'] for d in cal):raise MaturityError('Comparison benchmark session coverage incomplete')
     out = {}
     # ---- A) paper bot's real trades
     d = json.load(open(TB + '/static/research/fill_adjusted_small_account_simulation_latest.json'))
@@ -161,11 +169,12 @@ def main():
     rows = load_events(HOME + '/data/research/events.csv'); header = list(rows[0].keys())
     out['C_live_bot_same_windows'] = {}
     for lbl, a in (('paper_trade_era_Aug25_to_data', '2026-08-25'), ('router_era_Oct20_to_data', '2026-10-20')):
-        w = run_window(rows, header, bars, a, cal[-1], variants=('bot', 'no_gates'))
+        w = run_window(rows, header, bars, a, cal[-1], variants=('bot', 'no_gates'), calendar=calendar)
         out['C_live_bot_same_windows'][lbl] = {v: {k: r[k] for k in ('return_pct', 'closed_trades', 'win_rate', 'avg_trade_pct', 'max_drawdown_pct')} for v, r in w['variants'].items()}
+    out['method'] = METHOD
     out['generated_at'] = datetime.utcnow().isoformat() + 'Z'
     out['assumptions'] = __doc__
-    json.dump(out, open(HOME + '/data/research/paper_compare.json', 'w'), indent=1)
+    atomic_write_json(HOME + '/data/research/paper_compare.json', out)
     print(json.dumps({k: v for k, v in out.items() if k != 'assumptions'}, indent=1, default=str))
 
 

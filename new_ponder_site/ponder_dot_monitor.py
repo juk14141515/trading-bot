@@ -25,6 +25,7 @@ LIVE_HEALTH = Path('/home/ubuntu/ponder-live/data/health.json')
 WATCHDOG = Path('/srv/ponder-operations/status.json')
 LIVE_CONTROL = LIVE_HEALTH.with_name('control.json')
 NOTIFICATIONS = LIVE_HEALTH.with_name('notifications.jsonl')
+TEAM_NOTIFICATIONS = Path('/srv/ponder-research-notify/latest.json')
 
 FORM = """<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width"><title>Pair Ponder Monitor</title>
@@ -120,8 +121,20 @@ def status_rows(now):
         ('Paper operations watchdog', 'Fresh report' if watchdog else 'Unavailable or stale'),
         ('Paper market feed', feed_label),
         ('Last live alert delivery attempt', delivery_status()),
+        *team_rows(now),
         ('Checked at (UTC)', time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime(now))),
     )
+
+
+def team_rows(now):
+    notice = read_report(TEAM_NOTIFICATIONS, now, 300)
+    if not notice:
+        return (('Research team updates', 'Delivery monitor unavailable or stale'),)
+    channels = notice.get('channels', {})
+    delivery = ' · '.join(f"{channel}: {'server accepted' if isinstance(channels.get(channel), dict) and channels[channel].get('status') == 'server_accepted' else 'unconfirmed'}"
+                          for channel in ('ntfy', 'discord'))
+    return (('Research team updates', str(notice.get('summary', 'No update yet'))[:1800]),
+            ('Team message delivery', delivery + '; device receipt unconfirmed'))
 
 
 def pause_reason(state):

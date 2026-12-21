@@ -1,0 +1,10 @@
+[Unit]
+Description=Remind owner Thursday December 17 at 10am Arizona time
+[Timer]
+OnCalendar=2026-12-17 17:00:00 UTC
+OnCalendar=2026-12-17 17:10:00 UTC
+OnCalendar=2026-12-17 17:20:00 UTC
+Persistent=true
+AccuracySec=1
+[Install]
+WantedBy=timers.target

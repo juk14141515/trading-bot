@@ -1,6 +1,7 @@
 import csv, json, os, tempfile, unittest
 from datetime import datetime, timezone
 from ponder_live import dataset as ds
+from tests.maturity_fixtures import calendar
 
 DAYS = ['2026-03-02', '2026-03-03', '2026-03-04', '2026-03-05', '2026-03-06', '2026-03-09', '2026-03-10']
 
@@ -12,6 +13,7 @@ def bar(d, o, h, l, c):
 class FakeBars:
     def __init__(self, data):
         self.data, self.errors = data, []
+        self.observed_at = {symbol: datetime(2026, 3, 11, tzinfo=timezone.utc).timestamp() for symbol in data}
 
     def load(self, *a):
         pass
@@ -33,7 +35,7 @@ class T(unittest.TestCase):
             w.writeheader(); w.writerows(rows)
 
     def run_build(self, bars):
-        return ds.build(self.tmp, f'{self.tmp}/out', 'k', 's', bars=FakeBars(bars), now_fn=self.now), \
+        return ds.build(self.tmp, f'{self.tmp}/out', 'k', 's', bars=FakeBars(bars), now_fn=self.now, calendar=calendar(self.now())[1]), \
             list(csv.DictReader(open(f'{self.tmp}/out/events.csv')))
 
     def test_outcomes_match_bars_and_pending_stays_blank(self):

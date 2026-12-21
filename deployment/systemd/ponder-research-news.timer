@@ -1,0 +1,8 @@
+[Unit]
+Description=Refresh research headlines every fifteen minutes
+[Timer]
+OnBootSec=60
+OnUnitActiveSec=900
+AccuracySec=15
+[Install]
+WantedBy=timers.target

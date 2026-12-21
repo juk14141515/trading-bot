@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "engine": "reproducible_analytical_workers",
+  "paid_model_calls": false,
+  "automatic_promotion": false,
+  "roles": [
+    {"id":"data_steward","name":"Data steward","cadence":900,"mission":"Audit provenance, missing inputs, freshness, invalid rows and coverage before anyone interprets results."},
+    {"id":"market_analyst","name":"Market analyst","cadence":900,"mission":"Measure trend, breadth, volatility and relative strength from completed market bars."},
+    {"id":"setup_scout","name":"Setup scout","cadence":900,"mission":"Find explicit trend, breakout and pullback hypotheses; distinguish completed daily setups from current signals."},
+    {"id":"edge_researcher","name":"Edge researcher","cadence":3600,"mission":"Compare setup families and market regimes on purged chronological train/review partitions."},
+    {"id":"optimizer","name":"Strategy optimizer","cadence":21600,"mission":"Choose coarse score filters on training data only, then report exposed review results and cost sensitivity."},
+    {"id":"validator","name":"Independent validator","cadence":3600,"mission":"Challenge sample size, dependence, chronology, concentration and reused holdouts. No live promotion."},
+    {"id":"trader_intelligence","name":"Trader intelligence","cadence":1800,"mission":"Discover SEC filers, compare delayed institutional disclosures and request independent evidence of long-term performance."},
+    {"id":"bot_observer","name":"Bot observer","cadence":300,"mission":"Observe engine heartbeat, health, protections and data blockers without credentials or execution access."},
+    {"id":"financial_planning","name":"Financial planning analyst","cadence":3600,"mission":"Review current account liquidity, modeled affordability and planning gaps; make reviewable observations without moving money or changing risk limits."},
+    {"id":"portfolio_risk","name":"Portfolio risk analyst","cadence":900,"mission":"Measure gross exposure and concentration, distinguish account risk from personal financial capacity, and challenge missing protection."},
+    {"id":"execution_quality","name":"Execution quality analyst","cadence":1800,"mission":"Review observed fills, slippage and trading-cost evidence; distinguish no execution evidence from successful execution."},
+    {"id":"catalyst_analyst","name":"News and catalyst analyst","cadence":1800,"mission":"Audit existing news for age and provenance, flag stale headlines and identify research leads without treating them as verified signals."},
+    {"id":"security_analyst","name":"Security analyst","cadence":1800,"mission":"Review security-watch findings and test worker boundaries, unsafe URLs, XML input and code execution contracts. Propose hardening without changing SSH or live controls."},
+    {"id":"qa_tester","name":"QA and regression tester","cadence":3600,"mission":"Continuously test critical research isolation, data-validation and disclosure-comparison contracts with local synthetic fixtures, never real trading requests."},
+    {"id":"engineering","name":"Engineering analyst","cadence":900,"mission":"Turn observed failures into reproducible issues, recovery checks and testable repair proposals; recover expired research tasks."},
+    {"id":"research_lead","name":"Research lead","cadence":900,"mission":"Combine findings, prioritize next experiments and retain an evidence-linked research notebook."}
+  ],
+  "sec_seed_ciks": [1067983,1350694,1037389,1336528],
+  "limits": {"rows":100000,"datasets":32,"bars_per_dataset":4000,"tasks_per_tick":16,"max_requests":12,"tracked_managers":50,"discovered_managers":200}
+}

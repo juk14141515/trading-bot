@@ -1,0 +1,9 @@
+[Unit]
+Description=Discover and refresh public institutional research sources
+[Timer]
+OnBootSec=30s
+OnUnitInactiveSec=1800s
+RandomizedDelaySec=30s
+Unit=ponder-research-sec.service
+[Install]
+WantedBy=timers.target

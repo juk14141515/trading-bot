@@ -1,0 +1,44 @@
+[Unit]
+Description=Ponder independent research specialists (no execution access)
+After=network.target
+[Service]
+Type=oneshot
+User=ponder-team
+Group=ponder-team
+SupplementaryGroups=ponder-research
+WorkingDirectory=/opt/ponder-research-team
+ExecStart=/opt/ponder-research-team/venv/bin/python -I -B /opt/ponder-research-team/research_team_runner.py --inputs /run/ponder-research-team --state /var/lib/ponder-research-team --publish /srv/ponder-research-team
+UMask=0027
+RuntimeDirectory=ponder-research-team
+StateDirectory=ponder-research-team
+BindReadOnlyPaths=-/srv/ponder-research-data:/run/ponder-research-team/market
+BindReadOnlyPaths=-/home/ubuntu/ponder-live/data/research:/run/ponder-research-team/curated
+BindReadOnlyPaths=-/home/ubuntu/trading-bot/top_10_candidates_v2.json:/run/ponder-research-team/candidates.json
+BindReadOnlyPaths=-/srv/ponder-team-observations/bot_status.json:/run/ponder-research-team/bot_status.json
+BindReadOnlyPaths=-/srv/ponder-team-observations/health.json:/run/ponder-research-team/health.json
+BindReadOnlyPaths=-/srv/ponder-team-observations/operations.json:/run/ponder-research-team/operations.json
+BindReadOnlyPaths=-/srv/ponder-team-observations/account.json:/run/ponder-research-team/account.json
+BindReadOnlyPaths=-/srv/ponder-team-observations/security.json:/run/ponder-research-team/security.json
+BindReadOnlyPaths=-/srv/ponder-team-observations/news.json:/run/ponder-research-team/news.json
+BindReadOnlyPaths=-/srv/ponder-research-sec:/run/ponder-research-team/sec
+ReadWritePaths=/var/lib/ponder-research-team /srv/ponder-research-team
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX
+CapabilityBoundingSet=
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+TasksMax=8
+MemoryMax=128M
+CPUQuota=20%
+Nice=15
+IOSchedulingClass=idle
+TimeoutStartSec=110
+[Install]
+WantedBy=multi-user.target

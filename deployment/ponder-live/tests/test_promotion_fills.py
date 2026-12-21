@@ -1,12 +1,20 @@
 import os, random, tempfile, unittest, json
 from ponder_live import promotion as P
 from ponder_live.fills import Fills
+from ponder_live.dataset import COLUMNS
+from tests.maturity_fixtures import seed, stamp
+from datetime import date, timedelta
+import csv
 
 
 def rows(fam, n, mean, sd=4.0, seed=1, syms=8):
     rnd = random.Random(seed); out = []
+    days = []; day = date(2025, 1, 2)
+    while len(days) <= n // 10:
+        if day.weekday() < 5: days.append(day.isoformat())
+        day += timedelta(days=1)
     for i in range(n):
-        out.append((f'2026-{1 + i // 300:02d}-{1 + (i // 10) % 28:02d}T{i % 10:02d}', f'S{i // 3:04d}', f'SYM{i % syms}', fam, rnd.gauss(mean, sd)))
+        out.append((f'{days[i // 10]}T{i % 10:02d}:00:00Z', days[i // 10], f'SYM{i % syms}', fam, rnd.gauss(mean, sd)))
     return out
 
 
@@ -36,11 +44,12 @@ class Promo(unittest.TestCase):
 
     def test_approval_flow_and_revoke(self):
         with tempfile.TemporaryDirectory() as d:
-            ev, out, ap = d + '/e.csv', d + '/p.json', d + '/a.json'
+            cal = seed(d)
+            ev, out, ap = d + '/research/e.csv', d + '/p.json', d + '/a.json'
             with open(ev, 'w') as h:
-                h.write('event_id,family,symbol,session,ts_utc,in_session,score,regime,entry_price,base_close,valid,reject_reason,ret_1d,ret_3d,ret_5d,bracket_5d,bracket_exit,bracket_1d,returns_source\n')
+                writer = csv.DictWriter(h, fieldnames=COLUMNS); writer.writeheader()
                 for a, s, sym, f, v in rows('good', 900, 1.5) + rows('flat', 900, 0.0, seed=9):
-                    h.write(f'x,{f},{sym},{s},{a},0,70,n,1,1,1,,0,0,0,{v},time5,0,bars\n')
+                    writer.writerow(stamp(dict(event_id='x', family=f, symbol=sym, session=s, ts_utc=a, valid=1, ret_5d=0, bracket_5d=v), cal))
             r = P.evaluate(ev, out, ap)
             self.assertEqual(r['families']['good']['status'], 'CANDIDATE')   # candidate until YOU approve
             json.dump({'approved': ['good', 'flat']}, open(ap, 'w'))
@@ -87,12 +96,12 @@ if __name__ == '__main__':
 class RecentBlock(unittest.TestCase):
     def _ev(self, d, early, late):
         from ponder_live.evidence import Evidence
-        os.makedirs(d + '/research'); 
+        cal = seed(d)
         with open(d + '/research/events.csv', 'w') as h:
-            h.write('event_id,family,symbol,session,ts_utc,in_session,score,regime,entry_price,base_close,valid,reject_reason,ret_1d,ret_3d,ret_5d,bracket_5d,bracket_exit,bracket_1d,returns_source\n')
+            writer = csv.DictWriter(h, fieldnames=COLUMNS); writer.writeheader()
             for i, (a, s, sym, f, v) in enumerate(sorted(rows('shadow_setups', 600, 0))):
                 v = v + (early if i < 360 else late)
-                h.write(f'x,{f},{sym},{s},{a},0,70,n,1,1,1,,0,0,0,{v},time5,0,bars\n')
+                writer.writerow(stamp(dict(event_id='x', family=f, symbol=sym, session=s, ts_utc=a, valid=1, ret_5d=0, bracket_5d=v), cal))
         return Evidence(d, d)
 
     def test_blocks_when_recent_losing(self):
@@ -110,8 +119,8 @@ class LiveFillsLearn(unittest.TestCase):
     def test_real_losses_veto_symbol_and_weight(self):
         from ponder_live.evidence import Evidence
         with tempfile.TemporaryDirectory() as d:
-            os.makedirs(d + '/research')
-            open(d + '/research/events.csv', 'w').write('event_id,family,symbol,session,ts_utc,in_session,score,regime,entry_price,base_close,valid,reject_reason,ret_1d,ret_3d,ret_5d,bracket_5d,bracket_exit,bracket_1d,returns_source\n')
+            seed(d)
+            with open(d + '/research/events.csv', 'w') as h: csv.DictWriter(h, fieldnames=COLUMNS).writeheader()
             with open(d + '/research/live_fills.csv', 'w') as h:
                 h.write('symbol,qty,entry,exit,exit_kind,pnl,ret_pct,held_days,entry_slip_bps,closed_ts\n')
                 for i in range(6):
