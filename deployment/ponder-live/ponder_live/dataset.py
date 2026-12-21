@@ -2,11 +2,12 @@
 
 Raw files (shadow setups, near misses, historical setups, intraday shadow signals) are append-only logs
 written by other services; they are never modified. This module reads them, drops nothing silently
-(every rejected row is counted with a reason), recomputes forward outcomes from real daily bars with
-the same exit rules the live engine uses (6% stop / 12% target, whole-trade cost), de-duplicates to one
-independent event per symbol-session, and writes data/research/events.csv + manifest.json.
+(every rejected row is counted with a reason), recomputes a daily-bar proxy
+(6% stop / 12% target, five-session time exit, assumed cost), de-duplicates to one
+event per symbol-session, and writes data/research/events.csv + manifest.json.
 It is idempotent and safe to run any time; new files and new rows are picked up automatically."""
 import csv, glob, json, os, re, sys, time
+from .maturity import Calendar, MaturityError, FIELDS, finite, valid_bar, iso_date
 from bisect import bisect_right
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
@@ -20,14 +21,14 @@ ALIASES = {'ts': ('timestamp', 'time', 'created_at', 'signal_time'), 'symbol': (
            'score': ('score', 'final_score', 'entry_score'), 'price': ('entry_price', 'entry_reference_price', 'price'),
            'regime': ('market_regime', 'regime')}
 COLUMNS = ['event_id', 'family', 'symbol', 'session', 'ts_utc', 'in_session', 'score', 'regime', 'entry_price', 'base_close',
-           'valid', 'reject_reason', 'ret_1d', 'ret_3d', 'ret_5d', 'bracket_5d', 'bracket_exit', 'bracket_1d', 'returns_source']
+           'valid', 'reject_reason', 'ret_1d', 'ret_3d', 'ret_5d', 'bracket_5d', 'bracket_exit', 'bracket_1d', 'returns_source'] + FIELDS
 _SYM = re.compile(r'^[A-Z]{1,5}(\.[A-Z])?$')
 
 
 def _f(x):
     try:
         v = float(x)
-        return v if v == v else None
+        return v if finite(v) is not None else None
     except (TypeError, ValueError):
         return None
 
@@ -55,7 +56,7 @@ class Bars:
         self.dir, self.key, self.secret, self.now = cache_dir, key, secret, now_fn
         self._fetch = fetch or self._http_fetch
         os.makedirs(cache_dir, exist_ok=True)
-        self.data, self.errors = {}, []
+        self.data, self.errors, self.observed_at = {}, [], {}
 
     def _path(self, sym):
         return os.path.join(self.dir, sym.replace('/', '_') + '.json')
@@ -92,10 +93,20 @@ class Bars:
             rec = None
             try:
                 rec = json.load(open(self._path(s)))
+                dates = [iso_date(bar['d']) for bar in rec['bars']]
+                observed = finite(rec.get('fetched_at'))
+                if (not dates or dates != sorted(set(dates)) or observed is None
+                        or observed > self.now() + 1 or not all(valid_bar(bar) for bar in rec['bars'])):
+                    raise ValueError('invalid cached bars')
+                iso_date(rec['start'])
+            except (KeyError, TypeError, ValueError):
+                rec = None
+                self.errors.append('invalid cached bars for ' + s + '; withheld')
             except Exception:
                 pass
             fresh = bool(rec) and rec['start'] <= start and self.now() - rec.get('fetched_at', 0) < 3 * 3600
             self.data[s] = {b['d']: b for b in rec['bars']} if rec else {}
+            self.observed_at[s] = rec.get('fetched_at') if rec else None
             if not fresh:
                 need.append(s)
         for i in range(0, len(need), 40):
@@ -106,10 +117,19 @@ class Bars:
                 self.errors.append(f'fetch failed for {len(chunk)} symbols: {type(e).__name__}')
                 continue
             for s in chunk:
-                bars = [{'d': b['t'][:10], 'o': b['o'], 'h': b['h'], 'l': b['l'], 'c': b['c']} for b in got.get(s, [])]
+                try:
+                    bars = [{'d': iso_date(b['t'][:10]), 'o': b['o'], 'h': b['h'], 'l': b['l'], 'c': b['c']} for b in got.get(s, [])]
+                except (KeyError, TypeError, ValueError, AttributeError):
+                    self.errors.append('malformed fetched bars for ' + s + '; withheld')
+                    continue
                 if not bars:
                     continue
+                dates = [bar['d'] for bar in bars]
+                if dates != sorted(set(dates)) or not all(valid_bar(bar) for bar in bars):
+                    self.errors.append('invalid fetched bars for ' + s + '; withheld')
+                    continue
                 self.data[s] = {b['d']: b for b in bars}
+                self.observed_at[s] = self.now()
                 tmp = self._path(s) + '.tmp'
                 json.dump({'start': start, 'end': end, 'fetched': today, 'fetched_at': self.now(), 'bars': bars}, open(tmp, 'w'))
                 os.replace(tmp, self._path(s))
@@ -145,7 +165,7 @@ def outcomes(bars, sessions, i, entry, in_session, last_known):
         if j >= len(sessions) or sessions[j] > last_known:
             break
         b = bars.get(sessions[j])
-        if not b:
+        if not valid_bar(b):
             break
         if n in HORIZONS:
             out[f'ret_{n}d'] = round((b['c'] / entry - 1) * 100 - COST_PCT, 4)
@@ -215,12 +235,20 @@ def discover(root):
     return files
 
 
-def build(root, out_dir, key, secret, bars=None, now_fn=time.time):
+def build(root, out_dir, key, secret, bars=None, now_fn=time.time, calendar=None):
     os.makedirs(out_dir, exist_ok=True)
     manifest = {'built_at': datetime.fromtimestamp(now_fn(), timezone.utc).isoformat(timespec='seconds'),
                 'assumptions': {'stop_pct': STOP_PCT, 'target_pct': TARGET_PCT, 'cost_pct': COST_PCT,
-                                'metric': 'bracket_5d = live 6%/12% exits within 5 sessions, else 5-session close, net of cost'},
+                                'metric': 'bracket_5d = daily 6%/12% proxy within 5 completed sessions, else 5-session close, net of assumed cost; not exact live exits'},
                 'sources': {}, 'warnings': []}
+    try:
+        calendar = calendar or Calendar.load(os.path.join(out_dir, 'calendar.json'), now_fn())
+        manifest['maturity'] = dict(schema=1, status='verified_calendar', calendar_digest=calendar.digest,
+                                    completed_through=calendar.completed_through(), publication_buffer_seconds=7200)
+    except MaturityError as error:
+        calendar = None
+        manifest['maturity'] = dict(schema=1, status='unavailable', reason=str(error))
+        manifest['warnings'].append('Exchange-calendar finality unavailable: evidence withheld')
     raw = []   # (family, row-dict normalised)
     for fam, path in discover(root):
         rows, err = read_rows(path)
@@ -241,6 +269,8 @@ def build(root, out_dir, key, secret, bars=None, now_fn=time.time):
                 why = 'not an equity symbol'
             elif ts is None:
                 why = 'bad timestamp'
+            elif ts.timestamp() > now_fn() + 1:
+                why = 'future timestamp'
             elif not price or price <= 0:
                 why = 'missing entry price'
             if why:
@@ -258,11 +288,8 @@ def build(root, out_dir, key, secret, bars=None, now_fn=time.time):
     b = bars or Bars(os.path.join(out_dir, 'bars'), key, secret, now_fn=now_fn)
     b.load(syms, start, end)
     manifest['warnings'] += b.errors
-    sessions = sessions_from(b.data.get('SPY', {}))
-    if not sessions:
-        manifest['warnings'].append('no market calendar (SPY bars unavailable): outcomes not recomputed; provided returns used where present')
-    last_known = sessions[-1] if sessions else ''
-    # one independent event per symbol-session, preferring in-session signals and higher-priority families
+    sessions = calendar.sessions if calendar else []
+    # One event per symbol-session; overlapping horizons remain dependent.
     best = {}
     for fam, r in raw:
         if sessions:
@@ -290,8 +317,10 @@ def build(root, out_dir, key, secret, bars=None, now_fn=time.time):
             why = 'no price bars for symbol/session'
         else:
             bb = bars_s[sess]
-            ev['base_close'] = bb['c']
-            if in_s and not (bb['l'] * 0.99 <= r['price'] <= bb['h'] * 1.01):
+            ev['base_close'] = bb.get('c', '')
+            if not valid_bar(bb):
+                why = 'invalid base price bar'
+            elif in_s and not (bb['l'] * 0.99 <= r['price'] <= bb['h'] * 1.01):
                 why = 'entry price outside that session\'s range'
             elif not in_s and abs(r['price'] / bb['c'] - 1) > 0.015:
                 why = 'entry price far from last close'
@@ -300,11 +329,14 @@ def build(root, out_dir, key, secret, bars=None, now_fn=time.time):
             st['rejected'][why] = st['rejected'].get(why, 0) + 1
             events.append(ev)
             continue
+        observed_at = getattr(b, 'observed_at', {}).get(sym)
+        last_known = calendar.completed_through(observed_at) if observed_at is not None else ''
         o = outcomes(bars_s, sessions, i, r['price'], in_s, last_known)
         ev.update({k2: ('' if v is None else v) for k2, v in o.items()})
         ev['valid'] = 1
+        ev.update(calendar.attest(ev, bars_s, observed_at))
         st['valid'] += 1
-        if o['bracket_5d'] is not None and o['ret_5d'] is not None:
+        if calendar.accepts(ev):
             st['matured_5d'] += 1
             st['wins_5d'] += o['bracket_5d'] > 0
         events.append(ev)
@@ -316,7 +348,7 @@ def build(root, out_dir, key, secret, bars=None, now_fn=time.time):
             info['note'] = 'every usable row duplicates a symbol-session already counted from another source'
     manifest['events_total'] = len(events)
     manifest['events_valid'] = sum(e['valid'] for e in events)
-    manifest['events_matured'] = sum(1 for e in events if e['valid'] and e['bracket_5d'] != '' and e['ret_5d'] != '')
+    manifest['events_matured'] = sum(1 for e in events if calendar and calendar.accepts(e))
     _write(out_dir, events, manifest)
     return manifest
 
@@ -336,6 +368,15 @@ def _write(out_dir, events, manifest):
 def main():
     root = os.environ.get('PONDER_ROOT', '/home/ubuntu/trading-bot')
     out = os.environ.get('PONDER_RESEARCH_OUT', '/home/ubuntu/ponder-live/data/research')
+    from .maturity_calendar import refresh
+    os.makedirs(out, exist_ok=True)
+    try:
+        refresh(os.path.join(out, 'calendar.json'), os.environ.get('APCA_API_KEY_ID'),
+                os.environ.get('APCA_API_SECRET_KEY'), time.time())
+    except MaturityError:
+        # A still-fresh previous calendar may be used; expired/missing calendars
+        # produce an explicit unavailable manifest and no accepted evidence.
+        pass
     m = build(root, out, os.environ.get('APCA_API_KEY_ID'), os.environ.get('APCA_API_SECRET_KEY'))
     print(json.dumps({k: m[k] for k in m if k != 'sources'}, indent=1))
     for fam, s in m['sources'].items():

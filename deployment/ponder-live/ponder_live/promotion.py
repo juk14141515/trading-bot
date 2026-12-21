@@ -6,18 +6,23 @@ Tests use walk-forward holdout (the last 40% of events by time is never used to 
 events by session date so correlated same-day signals count once, and check the result does not hinge on one symbol."""
 import csv, json, math, os, statistics, sys, time
 from collections import defaultdict
+from .maturity import Calendar, MaturityError, FIELDS
 
 CRITERIA = dict(min_events=150, min_holdout=60, min_holdout_sessions=25, min_holdout_mean_pct=0.30, min_t=2.5,
                 min_train_mean_pct=0.0, min_profit_factor=1.2, holdout_fraction=0.4)
 
 
-def _load(path):
+def _load(path, calendar=None, now_fn=time.time):
+    calendar = calendar or Calendar.load(os.path.join(os.path.dirname(path), "calendar.json"), now_fn())
     rows = []
     try:
         with open(path, newline='') as h:
-            for r in csv.DictReader(h):
+            reader = csv.DictReader(h)
+            if not set(FIELDS).issubset(reader.fieldnames or []):
+                raise MaturityError('Legacy research rows require a calendar-verified rebuild')
+            for r in reader:
                 try:
-                    if str(r.get('valid')) != '1':
+                    if not calendar.accepts(r):
                         continue
                     rows.append((r['ts_utc'], r['session'], r['symbol'], r['family'], float(r['bracket_5d'])))
                 except (KeyError, TypeError, ValueError):
@@ -101,9 +106,14 @@ def evaluate_family(rows, C=CRITERIA):
     return m
 
 
-def evaluate(events_csv, out_path, approved_path, now=None):
+def evaluate(events_csv, out_path, approved_path, now=None, calendar=None):
     fam = defaultdict(list)
-    for r in _load(events_csv):
+    maturity_error = None
+    try:
+        loaded = _load(events_csv, calendar=calendar)
+    except MaturityError as error:
+        loaded, maturity_error = [], str(error)
+    for r in loaded:
         fam[r[3]].append(r)
     try:
         approved = set(json.load(open(approved_path)).get('approved', []))
@@ -120,6 +130,7 @@ def evaluate(events_csv, out_path, approved_path, now=None):
     for f in approved - set(out):
         out[f] = dict(status='REVOKED', failed=['approved but no data'], events=0)
     res = dict(generated_at=now or time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), criteria=CRITERIA, families=out,
+               maturity_error=maturity_error,
                note='Report only. Nothing here changes live trading. Approval is recorded by you in promotion_approved.json.')
     tmp = out_path + '.tmp'
     with open(tmp, 'w') as h:

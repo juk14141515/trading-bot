@@ -24,6 +24,8 @@ Alpaca's current [fractional trading guide](https://docs.alpaca.markets/us/docs/
 
 No diagnostic variant is promoted and the live gate remains unchanged. In particular, a less-negative statistic, a cleared significance threshold or a smaller position does not establish profitable performance.
 
+A subsequent [maturity correction and fractional protection review](maturity-correction.md) prepares a calendar-verified candidate under `deployment/ponder-live`. Its offline validator checks writer/reader agreement against frozen prices. The candidate is not installed in the live engine or curator; fractional execution remains blocked.
+
 ## Prospective observation
 
 `ponder-gate-forward.timer` runs a network-isolated collector once per minute. Its read-only mounts contain only current scanner publications, engine health/risk observations and reviewed source files—no broker credentials. It freezes code and observer-method hashes, two sizing arms ($25/$50), and its registration time before accepting future samples. A source/method change invalidates new samples rather than silently altering the frozen arm.

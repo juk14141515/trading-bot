@@ -52,20 +52,10 @@ class PIT:
         self.rows, self.header, self.cache = rows, header, {}
 
     def at(self, session):
-        cutoff = (date.fromisoformat(session) - timedelta(days=8)).isoformat()
-        if cutoff in self.cache:
-            return self.cache[cutoff]
-        d = tempfile.mkdtemp(prefix='pit-')
-        os.makedirs(d + '/research')
-        with open(d + '/research/events.csv', 'w', newline='') as h:
-            w = csv.DictWriter(h, fieldnames=self.header)
-            w.writeheader()
-            for r in self.rows:
-                if r['session'] <= cutoff:
-                    w.writerow(r)
-        ev = Evidence(d, d)
-        self.cache[cutoff] = ev
-        return ev
+        from .maturity import MaturityError
+        raise MaturityError('Replay withheld: the legacy eight-calendar-day shortcut does not establish '
+                            'five completed exchange sessions or point-in-time outcome availability. '
+                            'Rebuild and validate session-aware replay before publishing performance.')
 
 
 def simulate(events, bars, sessions, variant, pit, floor_extra=0):
