@@ -172,10 +172,10 @@ def outcomes(bars, sessions, i, entry, in_session, last_known):
         if state is None:
             if b['o'] <= stop:
                 state, pnl = 'stop', (b['o'] / entry - 1) * 100
-            elif b['l'] <= stop:
-                state, pnl = 'stop', -STOP_PCT                   # same-day both touched: assume the stop (conservative)
             elif b['o'] >= tgt:
                 state, pnl = 'target', (b['o'] / entry - 1) * 100
+            elif b['l'] <= stop:
+                state, pnl = 'stop', -STOP_PCT                   # both touched after open: stop first
             elif b['h'] >= tgt:
                 state, pnl = 'target', TARGET_PCT
             if state:

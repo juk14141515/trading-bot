@@ -39,6 +39,36 @@ def wstats(pairs):
     return sw, m, (m / se * 0.85) if se > 0 else 0.0
 
 
+def summarize_families(fam, age_h=None):
+    """Shared production/research aggregation; availability filtering belongs to the caller."""
+    families, by_symbol, live_pool = [], defaultdict(list), []
+    for name, f in sorted(fam.items()):
+        m, vv = len(f['vals']), [v for _, v in f['vals']]
+        wins = sum(v > 0 for v in vv) / m if m else 0
+        status, reason = 'used', f'{m} completed five-session proxy events, win {wins*100:.0f}%, mean {sum(vv)/m:+.2f}%' if m else ''
+        if name == 'live_fills' and m:
+            status, reason = 'used', f'{m} real closed trades, mean {sum(vv)/m:+.2f}% after costs (weight x{LIVE_FILL_WEIGHT:g})'
+        elif m < MIN_MATURED:
+            status, reason = 'quarantined', f'only {m} matured outcomes (need {MIN_MATURED}); keeps collecting'
+        elif f['valid'] and m / f['valid'] < MIN_MATURED_FRACTION:
+            status, reason = 'quarantined', f'only {m/f["valid"]*100:.0f}% of valid events matured (selection risk)'
+        elif wins > MAX_PLAUSIBLE_WIN:
+            status, reason = 'quarantined', f'win rate {wins*100:.0f}% implausible: looks selection-biased'
+        if status == 'used':
+            w = LIVE_FILL_WEIGHT if name == 'live_fills' else 1.0 if name in LIVE_LIKE else OTHER_WEIGHT
+            for sym, v in f['vals']:
+                by_symbol[sym].append((v, w))
+                if name in LIVE_LIKE or name == 'live_fills':
+                    live_pool.append((v, w))
+        families.append({'name': name, 'status': status, 'reason': reason, 'events': f['events'], 'matured': m})
+    n, mean, t = wstats(live_pool)
+    res = {'families': families, 'by_symbol': dict(by_symbol), 'missing': False,
+           'strategy': {'n': int(n), 'mean': round(mean, 3), 't': round(t, 2)} if live_pool else None,
+           'age_h': age_h}
+    return res
+
+
+
 class Evidence:
     def __init__(self, root, data_dir, now_fn=time.time):
         self.root, self.data_dir, self.now = root, data_dir, now_fn
@@ -93,30 +123,7 @@ class Evidence:
         except Exception as e:
             return {'families': [], 'by_symbol': {}, 'strategy': None, 'age_h': None,
                     'error': str(e) if isinstance(e, MaturityError) else type(e).__name__}
-        families, by_symbol, live_pool = [], defaultdict(list), []
-        for name, f in sorted(fam.items()):
-            m, vv = len(f['vals']), [v for _, v in f['vals']]
-            wins = sum(v > 0 for v in vv) / m if m else 0
-            status, reason = 'used', f'{m} completed five-session proxy events, win {wins*100:.0f}%, mean {sum(vv)/m:+.2f}%' if m else ''
-            if name == 'live_fills' and m:
-                status, reason = 'used', f'{m} real closed trades, mean {sum(vv)/m:+.2f}% after costs (weight x{LIVE_FILL_WEIGHT:g})'
-            elif m < MIN_MATURED:
-                status, reason = 'quarantined', f'only {m} matured outcomes (need {MIN_MATURED}); keeps collecting'
-            elif f['valid'] and m / f['valid'] < MIN_MATURED_FRACTION:
-                status, reason = 'quarantined', f'only {m/f["valid"]*100:.0f}% of valid events matured (selection risk)'
-            elif wins > MAX_PLAUSIBLE_WIN:
-                status, reason = 'quarantined', f'win rate {wins*100:.0f}% implausible: looks selection-biased'
-            if status == 'used':
-                w = LIVE_FILL_WEIGHT if name == 'live_fills' else 1.0 if name in LIVE_LIKE else OTHER_WEIGHT
-                for sym, v in f['vals']:
-                    by_symbol[sym].append((v, w))
-                    if name in LIVE_LIKE or name == 'live_fills':
-                        live_pool.append((v, w))
-            families.append({'name': name, 'status': status, 'reason': reason, 'events': f['events'], 'matured': m})
-        n, mean, t = wstats(live_pool)
-        res = {'families': families, 'by_symbol': dict(by_symbol), 'missing': False,
-               'strategy': {'n': int(n), 'mean': round(mean, 3), 't': round(t, 2)} if live_pool else None,
-               'age_h': round((self.now() - st.st_mtime) / 3600, 1)}
+        res = summarize_families(fam, round((self.now() - st.st_mtime) / 3600, 1))
         self._cache = (key, res)
         return res
 

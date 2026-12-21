@@ -97,7 +97,9 @@ def create_app(engine, user, password):
     def _replay():
         try:
             j = json.load(open(os.path.join(engine.data_dir, 'research', 'replay_latest.json')))
-            out = dict(generated_at=j['generated_at'], data_through=j['data_through'], windows={})
+            if (j.get('method') or {}).get('session_aware') is not True:
+                return None
+            out = dict(generated_at=j['generated_at'], data_through=j['data_through'], windows={}, method=j.get('method'))
             for k, w in j['windows'].items():
                 out['windows'][k] = {v: dict(ret=r['return_pct'], trades=r['closed_trades'], win=r['win_rate'], mdd=r['max_drawdown_pct'],
                                              seen=r['funnel']['live_style_candidates'], ok=r['funnel']['score_ok'], aff=r['funnel']['affordable'])

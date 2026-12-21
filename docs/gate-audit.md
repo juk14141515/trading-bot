@@ -24,7 +24,7 @@ Alpaca's current [fractional trading guide](https://docs.alpaca.markets/us/docs/
 
 No diagnostic variant is promoted and the live gate remains unchanged. In particular, a less-negative statistic, a cleared significance threshold or a smaller position does not establish profitable performance.
 
-A subsequent [maturity correction and fractional protection review](maturity-correction.md) prepares a calendar-verified candidate under `deployment/ponder-live`. Its offline validator checks writer/reader agreement against frozen prices. The candidate is not installed in the live engine or curator; fractional execution remains blocked.
+A subsequent [maturity correction and fractional protection review](maturity-correction.md) documents the calendar-verified correction under `deployment/ponder-live`, deployed after writer/reader agreement, session-aware report validation and recovery checks. Fractional execution remains blocked after a real paper-broker bracket rejection.
 
 ## Prospective observation
 

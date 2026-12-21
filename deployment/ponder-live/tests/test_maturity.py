@@ -123,7 +123,7 @@ class Finality(unittest.TestCase):
 
     def test_replay_does_not_silently_use_elapsed_days_or_neutral_gates(self):
         from ponder_live.replay import PIT
-        with self.assertRaisesRegex(MaturityError,'eight-calendar-day'):
+        with self.assertRaisesRegex(MaturityError,'verified calendar'):
             PIT([],[]).at('2026-12-28')
 
     def test_invalid_duplicate_or_non_numeric_price_cache_is_withheld(self):

@@ -8,7 +8,8 @@ import time
 
 from .analysis import load_limits,number,sizing_example
 
-SOURCE_NAMES=('config.py','engine.py','evidence.py','signals.py','sizing.py','promotion.py','dataset.py','fills.py')
+SOURCE_NAMES=('config.py','engine.py','evidence.py','signals.py','sizing.py','promotion.py','dataset.py','fills.py',
+              'maturity.py','maturity_calendar.py')
 
 
 def read(path,limit=1_000_000):
