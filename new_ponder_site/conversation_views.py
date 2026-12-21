@@ -28,6 +28,17 @@ def context():
         result={key:value[key] for key in ('fresh','headline','engine_summary','as_of','counts')}
         result['actions']=[{key:row.get(key) for key in ('id','title','why','next_step','evidence')} for row in value['actions']]
         result['roles']=[{key:row.get(key) for key in ('id','name','status','headline','checked_at')} | {'findings':[str(v)[:350] for v in row.get('findings',[])[:2]]} for row in report.get('roles',[])[:16]]
+        audit_path=Path('/srv/ponder-gate-audit/audit.json')
+        try:
+            if audit_path.stat().st_size>131072:raise ValueError('Oversized audit')
+            audit=json.loads(audit_path.read_text())
+            if not isinstance(audit,dict) or audit.get('version')!=1:raise ValueError('Unsupported audit')
+            result['gate_audit']={'as_of':audit.get('as_of'),'conclusion':audit.get('conclusion'),
+                'current_share_mode':audit.get('fractional_readiness',{}).get('current_engine'),
+                'fractional_enabled':False,'deployed_sample':audit.get('comparisons',{}).get('deployed'),
+                'completed_sample':audit.get('comparisons',{}).get('completed_fixed_original_boundary'),
+                'live_settings_changed':False}
+        except (OSError,ValueError,TypeError,AttributeError):pass
         return result
     except (OSError,ValueError,KeyError):return {'fresh':False,'headline':'Current Ponder reports unavailable'}
 

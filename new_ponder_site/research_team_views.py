@@ -9,7 +9,7 @@ from flask import jsonify, redirect, render_template, request, send_file, sessio
 from ponder_team_brief import brief
 
 
-def register(app, report=Path('/srv/ponder-research-team/latest.json')):
+def register(app, report=Path('/srv/ponder-research-team/latest.json'),audit_root=Path('/srv/ponder-gate-audit')):
     @app.get('/command/team')
     def research_team_page():
         if session.get('authenticated') is not True:return redirect('/login')
@@ -35,7 +35,16 @@ def register(app, report=Path('/srv/ponder-research-team/latest.json')):
                 notice=json.loads(notification_raw)
                 if isinstance(notice,dict):value['notifications']=notice
             except (OSError,ValueError):pass
-            etag=hashlib.sha256(raw+notification_raw+str(value['fresh']).encode()).hexdigest()
+            audit_raw=b'';value['gate_audit']={}
+            for name in ('audit','forward'):
+                try:
+                    with (audit_root/(name+'.json')).open('rb') as handle:extra=handle.read(131073)
+                    if len(extra)>131072:raise ValueError('Oversized audit')
+                    audit=json.loads(extra)
+                    if isinstance(audit,dict) and audit.get('version')==1:
+                        value['gate_audit'][name]=audit;audit_raw+=extra
+                except (OSError,ValueError):pass
+            etag=hashlib.sha256(raw+notification_raw+audit_raw+str(value['fresh']).encode()).hexdigest()
             if request.if_none_match.contains(etag):
                 response=app.response_class(status=304);response.set_etag(etag)
                 response.headers['Cache-Control']='private, no-store';return response

@@ -87,6 +87,12 @@
       etag = response.headers.get('ETag');
       const data = await response.json();latest=data;
       renderBrief(data);
+      const gate = data.gate_audit || {}, audit = gate.audit, forward = gate.forward;
+      get('gate-audit-status').textContent = audit ? `Frozen audit: ${date(audit.as_of)} · Deployed engine: whole shares only` : 'Gate audit not yet available';
+      if(audit){const compare=audit.comparisons || {}, original=compare.deployed || {}, complete=compare.completed_fixed_original_boundary || compare.completed_sessions_only || {};get('gate-audit-detail').textContent=`Deployed sample: ${original.holdout_mean_pct}% modeled review mean (${original.holdout_events} events). Completed-session sample at original split: ${complete.holdout_mean_pct}% (${complete.holdout_events} events). Recent-loss screen: ${original.negative_recent_screen_triggers ? 'blocks' : 'allows'} with deployed rows; ${complete.negative_recent_screen_triggers ? 'blocks' : 'allows'} with completed-session rows. These historical diagnostics do not establish the full strategy’s performance.`;
+        const candidate=(audit.fractional_examples || [])[0], example=candidate && (candidate.examples || []).find(row=>row.hypothetical_ticket_dollars==='25');get('gate-audit-sizing').textContent=example ? `${candidate.symbol} snapshot reference $${example.reference_price}: whole-share size ${example.whole_share_quantity}. A hypothetical $25 fractional position is about ${Number(example.estimated_fractional_quantity).toFixed(6)} shares, with $${Number(example.estimated_planned_stop_loss_dollars).toFixed(2)} planned stop risk. Broker fractional/bracket eligibility remains unverified; the current order minimum stays $25.` : 'No supported sizing example in this snapshot.';
+      }
+      get('gate-forward-status').textContent=forward ? `Forward observer checked ${date(forward.at)}${Date.now()/1000-forward.at>180 ? ' · report stale' : ''} · ${forward.publications_observed} publications first observed after registration. ${forward.source_code_matches ? 'Frozen source unchanged' : 'Source changed: new samples withheld'}. ${forward.outcome_status}` : 'Prospective observation has not started yet.';
       const notice = data.notifications || {};
       get('team-message-policy').textContent = notice.policy || 'Notification monitor unavailable';
       get('team-message-summary').textContent = notice.summary || 'No team message available yet';
