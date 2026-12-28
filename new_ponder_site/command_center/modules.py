@@ -1,4 +1,5 @@
 MODULES = [
+    {'id': 'watch', 'label': 'Market watch', 'description': 'Broad US equity historical trends by horizon', 'panels': []},
     {'id': 'team', 'label': 'Research Team', 'description': 'Specialists, assignments, evidence and live research activity', 'panels': []},
     {'id': 'overview', 'label': 'Overview', 'description': 'Account, operations and current activity',
      'panels': ['account', 'operations', 'alerts', 'decisions', 'activity', 'studies']},

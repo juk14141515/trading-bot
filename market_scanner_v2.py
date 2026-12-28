@@ -1,4 +1,11 @@
 from datetime import datetime, timedelta
+import fcntl
+import json
+import math
+import os
+from pathlib import Path
+import re
+import time
 import pandas as pd
 import yfinance as yf
 
@@ -15,6 +22,56 @@ INTERVAL = "1d"
 
 MIN_PRICE = 5
 MIN_AVG_VOLUME = 1_000_000
+DISCOVERY = Path('/srv/ponder-market-watch/latest.json')
+MAX_DISCOVERY = 40
+MAX_LIVE_CANDIDATES = 20
+
+
+def discovery_symbols(path=DISCOVERY, now=None, maximum=MAX_DISCOVERY):
+    """Bounded live shortlist from the broad historical collector, not a new gate.
+
+    Preserve fixed legacy coverage if discovery is unavailable. Unsupported
+    symbols and missing/stale histories do not enter the live shortlist.
+    """
+    now=time.time() if now is None else now
+    try:
+        if path.is_symlink() or path.stat().st_size>1_000_000:raise ValueError('Invalid discovery report')
+        report=json.loads(path.read_text())
+        if report.get('version')!=1 or not 0<=now-report['updated_at']<=43200:raise ValueError('Stale discovery report')
+        rows=[]
+        for band in ('5','10','20','200'):
+            for horizon in ('short','medium','long'):
+                rows.extend(report.get('price_bands',{}).get(band,{}).get(horizon,[]))
+        for horizon in ('short','medium','long'):rows.extend(report.get('tops',{}).get(horizon,[]))
+        symbols=[]
+        for row in rows:
+            symbol=row.get('symbol','')
+            if (not re.fullmatch(r'[A-Z]{1,5}',symbol) or symbol in symbols
+                    or row.get('status')!='scored' or row.get('asof')!=report['asof']):continue
+            if type(row.get('price')) not in (int,float) or not math.isfinite(row['price']) or row['price']<=0:continue
+            symbols.append(symbol)
+        return symbols[:maximum],dict(status='current',coverage=report.get('coverage',{}),asof=report['asof'])
+    except (OSError,ValueError,KeyError,TypeError):
+        return [],dict(status='unavailable_or_stale',coverage={})
+
+
+def select_candidates(rows, equity='500'):
+    """Ten quality leaders + up to ten affordable alternatives, same score order.
+
+    Affordability is a discovery heuristic under the initial half-size policy.
+    The live engine independently recalculates all current cash/risk limits.
+    """
+    try:capital=float(equity)
+    except (ValueError,TypeError):capital=500
+    if not math.isfinite(capital) or capital<=0:capital=500
+    ordered=sorted(rows,key=lambda row:(-row['final_score'],-row['entry_score'],row['symbol']))
+    selected=ordered[:10];known={r['symbol'] for r in selected}
+    affordable=[r for r in ordered if r['symbol'] not in known and r['price']<=capital*.125]
+    for row in affordable[:10]:selected.append(row);known.add(row['symbol'])
+    for row in ordered:
+        if len(selected)>=MAX_LIVE_CANDIDATES:break
+        if row['symbol'] not in known:selected.append(row);known.add(row['symbol'])
+    return sorted(selected,key=lambda row:(-row['final_score'],-row['entry_score'],row['symbol']))
 
 
 def flatten(df):
@@ -23,8 +80,16 @@ def flatten(df):
     return df.dropna()
 
 
-def score_symbol(symbol):
+def score_symbol(symbol, explanations=None, asof=None):
+    def reject(reason):
+        if explanations is not None:explanations.append(dict(symbol=symbol,decision='skip',reason=reason))
+        return None
     end = datetime.now()
+    if asof is not None:
+        day=datetime.strptime(asof,'%Y-%m-%d')
+        if not 0<=(end-day).total_seconds()<=7*86400:
+            return reject('Invalid completed-session date from discovery')
+        end=day+timedelta(days=1)
     start = end - timedelta(days=DAYS_BACK + 10)
 
     df = yf.download(
@@ -36,10 +101,11 @@ def score_symbol(symbol):
         auto_adjust=True,
     )
 
-    if df.empty or len(df) < 15:
-        return None
+    if df.empty or len(df) < 20:
+        return reject('Fewer than 20 daily bars for the existing trend rule')
 
     df = flatten(df)
+    if len(df)<20:return reject('Fewer than 20 valid daily bars after cleaning')
 
     close = df["Close"].astype(float)
     volume = df["Volume"].astype(float)
@@ -48,7 +114,7 @@ def score_symbol(symbol):
     avg_volume = float(volume.tail(10).mean())
 
     if price < MIN_PRICE or avg_volume < MIN_AVG_VOLUME:
-        return None
+        return reject('Below existing $5 live price floor' if price<MIN_PRICE else 'Below existing 1,000,000-share average-volume floor')
 
     sma5 = float(close.tail(5).mean())
     sma20 = float(close.tail(20).mean()) if len(close) >= 20 else float(close.mean())
@@ -138,23 +204,30 @@ def score_symbol(symbol):
         "entry_zone": entry_zone,
         "avg_volume": int(avg_volume),
         "label": label,
+        "daily_bar_asof": str(df.index[-1].date()),
+        "price_source": "Existing Yahoo adjusted daily close; live engine separately checks a fresh broker trade and price drift",
+        "decision_reason": f"Trend {trend_score}, momentum {momentum_score}, volume {volume_score}, entry {entry_score}; {entry_zone}",
     }
 
 
 def main():
     results = []
+    explanations=[]
+    added,discovery=discovery_symbols()
+    universe=list(dict.fromkeys(SYMBOLS+added))
 
     print("Ponder Market Scanner v2")
     print("========================")
 
-    for symbol in SYMBOLS:
+    for symbol in universe:
         try:
             print(f"Scanning {symbol}...")
-            result = score_symbol(symbol)
+            result = score_symbol(symbol,explanations,asof=discovery.get('asof'))
             if result:
                 results.append(result)
         except Exception as e:
-            print(f"ERROR {symbol}: {e}")
+            print(f"ERROR {symbol}: {type(e).__name__}")
+            explanations.append(dict(symbol=symbol,decision='skip',reason='Provider data unavailable'))
 
     if not results:
         print("No scanner results.")
@@ -163,8 +236,29 @@ def main():
     df = pd.DataFrame(results)
     df = df.sort_values("final_score", ascending=False)
 
-    df.to_csv("market_scanner_results_v2.csv", index=False)
-    df.head(10).to_json("top_10_candidates_v2.json", orient="records", indent=2)
+    equity='500'
+    try:
+        health=json.loads(Path('/home/ubuntu/ponder-live/data/health.json').read_text())
+        if 0<=time.time()-health['at']<=300:equity=health['equity']
+    except (OSError,ValueError,TypeError,KeyError):pass
+    selected=select_candidates(results,equity)
+    # Publish complete files atomically; readers never see a partial JSON write.
+    df.to_csv('market_scanner_results_v2.csv.tmp',index=False)
+    os.replace('market_scanner_results_v2.csv.tmp','market_scanner_results_v2.csv')
+    temporary=Path('top_10_candidates_v2.json.tmp');temporary.write_text(json.dumps(selected,allow_nan=False,indent=2))
+    temporary.replace('top_10_candidates_v2.json')
+    for row in results:
+        explanations.append(dict(symbol=row['symbol'],decision='candidate' if row['symbol'] in {r['symbol'] for r in selected} else 'watch',
+                                 score=row['final_score'],entry_score=row['entry_score'],reason=row['decision_reason']))
+    report=dict(updated_at=time.time(),legacy_symbols=len(SYMBOLS),discovered_symbols=len(added),symbols_attempted=len(universe),
+                candidates_published=len(selected),discovery=discovery,decisions=explanations,
+                live_price_floor_unchanged=MIN_PRICE,live_volume_floor_unchanged=MIN_AVG_VOLUME,
+                research_only_below_price_floor=True,valuation_and_news_scores='Research evidence; not newly weighted into live entry rules')
+    target=Path('static/research/scanner_run_latest.json');target.parent.mkdir(parents=True,exist_ok=True)
+    temporary=target.with_suffix('.tmp');temporary.write_text(json.dumps(report,allow_nan=False));temporary.replace(target)
+    from scanner_journal import export
+    try:export(report,selected,Path('research_vault'))
+    except OSError:print('Scanner notes export unavailable; candidate publication completed')
 
     print("\nTOP 15 OPPORTUNITIES")
     print(df.head(15).to_string(index=False))
@@ -175,4 +269,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    Path('logs').mkdir(exist_ok=True)
+    with open('logs/market_scanner_v2.lock','a') as lock:
+        try:fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        except BlockingIOError:raise SystemExit('Scanner refresh already running')
+        main()

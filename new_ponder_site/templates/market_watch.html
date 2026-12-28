@@ -1,0 +1,11 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ponder · Market watch</title><link rel="stylesheet" href="/static/market_watch.css"></head><body><main>
+<nav><a href="/command/team">← Research team</a> · <a href="/command/live">Live bot</a></nav>
+<h1>Market watch</h1><p>Historical trends across the supported US listing universe. <a href="/command/watch/vault.zip">Download Obsidian-compatible notes</a></p>
+<p id="coverage" role="status">Loading actual coverage…</p><p id="asof"></p>
+<p>Research ranks describe technical conditions, not expected returns. A low share price is not evidence of value. These lists do not change the live bot’s entry rules.</p>
+<label>Holding horizon <select id="horizon"><option value="short">Short · days to weeks</option><option value="medium">Medium · weeks to months</option><option value="long">Long · months and beyond</option></select></label>
+<label>Price band <select id="price-band"><option value="all">All prices</option><option value="5">Under $5</option><option value="10">Under $10</option><option value="20">Under $20</option><option value="200">Under $200</option></select></label>
+<div class="scroll"><table><thead><tr><th>Symbol</th><th>Price</th><th>Technical rank / 100</th><th>Trend</th><th>1 month</th><th>3 months</th><th>Volatility ATR</th></tr></thead><tbody id="rankings"></tbody></table></div>
+<section><h2 id="symbol-title">Inspect a symbol’s history</h2><form id="lookup"><label>Symbol <input id="symbol" maxlength="10" pattern="[A-Z][A-Z.]{0,9}" placeholder="AAPL" required></label><button>Show history</button></form><p id="symbol-status" role="status"></p><svg id="chart" viewBox="0 0 800 240" role="img" aria-label="Split-adjusted daily closing prices"></svg><p id="chart-dates"></p><dl id="details"></dl></section>
+<p>Bars use the existing Alpaca IEX feed and split adjustment. Volume is from one exchange. Missing history, company valuation, earnings, balance sheets, spreads and news confirmation limit what these scores establish. Current listings introduce survivorship bias in historical comparisons.</p>
+</main><script src="/static/market_watch.js" defer></script></body></html>

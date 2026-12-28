@@ -1,5 +1,5 @@
 [Unit]
-Description=Ponder current research news from existing Finnhub feed
+Description=Ponder research news from existing Finnhub and official central-bank RSS
 After=network-online.target
 [Service]
 Type=oneshot
@@ -18,4 +18,4 @@ ReadWritePaths=/srv/ponder-research-news
 UMask=0022
 MemoryMax=64M
 CPUQuota=5%
-TimeoutStartSec=30
+TimeoutStartSec=45

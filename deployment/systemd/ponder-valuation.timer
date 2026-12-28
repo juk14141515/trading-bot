@@ -1,0 +1,8 @@
+[Unit]
+Description=Collect next five company valuation snapshots every three minutes
+[Timer]
+OnBootSec=120
+OnUnitActiveSec=180
+AccuracySec=20
+[Install]
+WantedBy=timers.target
