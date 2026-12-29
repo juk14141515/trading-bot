@@ -20,6 +20,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 ALLOWED = [
     ('GET', re.compile(r'^/v2/(account|clock|positions|orders)$')),
     ('GET', re.compile(r'^/v2/orders:by_client_order_id$')),
+    ('GET', re.compile(r'^/v2/orders/[0-9a-fA-F-]{36}$')),
     ('GET', re.compile(r'^/v2/assets/[A-Z.]{1,10}$')),
     ('POST', re.compile(r'^/v2/orders$')),
     ('DELETE', re.compile(r'^/v2/orders$')),
@@ -76,6 +77,11 @@ class LiveBroker:
         return r
     def order_by_client_id(self, cid):
         return self._call('GET', LIVE_HOST, '/v2/orders:by_client_order_id', {'client_order_id': cid})
+    def order_by_id(self, order_id):
+        if not re.fullmatch(r'[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}', str(order_id)):
+            raise BrokerError('invalid order identity')
+        return self._call('GET', LIVE_HOST, '/v2/orders/' + str(order_id), {'nested': 'true'})
+
     def asset(self, symbol): return self._call('GET', LIVE_HOST, f'/v2/assets/{symbol}')
     def latest_trade(self, symbol):
         r = self._call('GET', DATA_HOST, f'/v2/stocks/{symbol}/trades/latest', {'feed': 'iex'})

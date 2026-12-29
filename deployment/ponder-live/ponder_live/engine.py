@@ -42,6 +42,7 @@ class Engine:
     def snapshot(self):
         acct, clock = self.b.account(), self.b.clock()
         pos, orders = self.b.positions(), self.b.open_orders()
+        orders = self.linked_exits(pos, orders)
         sig = '|'.join(sorted(f"{p['symbol']}:{p['qty']}" for p in pos)) + '#' + str(len(orders))
         flows0 = D(str(self.r.s.get('flows', '0')))
         risk = self.r.update(acct['equity'], acct['cash'], sig, self.now().astimezone(NY).date().isoformat())
@@ -50,13 +51,61 @@ class Engine:
             self.notifier.send('Ponder Live: cash change detected', f"{'Deposit' if dflow > 0 else 'Withdrawal'} of ${abs(dflow):.2f} detected. Sizing now uses equity ${acct['equity']}; loss limits adjusted so this is not counted as profit or loss.")
         return {'account': acct, 'clock': clock, 'positions': pos, 'orders': orders, 'risk': risk}
 
+    def linked_exits(self, positions, orders):
+        """Recover held bracket legs through their durable, fully filled parent.
+
+        Held legs can be absent from open-orders responses. Never infer ownership
+        from symbol alone, and never count canceled/expired historical stops.
+        """
+        reader = getattr(self.b, 'order_by_id', None)
+        if not callable(reader):
+            return orders
+        result = {o['id']: dict(o) for o in orders}
+        active = {'new', 'accepted', 'partially_filled', 'held'}
+        for position in positions:
+            symbol = position['symbol']
+            parent_id = self.i.latest_entry(symbol)
+            if not parent_id:
+                continue
+            parent = reader(parent_id)
+            if (parent.get('id') != parent_id or parent.get('symbol') != symbol
+                    or parent.get('side') != 'buy' or parent.get('order_class') != 'bracket'
+                    or parent.get('status') != 'filled'):
+                continue
+            if D(str(parent.get('qty', 0))) != D(str(parent.get('filled_qty', 0))):
+                raise ValueError('inconsistent filled bracket parent')
+            legs = parent.get('legs') or []
+            if not isinstance(legs, list) or len(legs) > 2:
+                raise ValueError('invalid bracket exits')
+            for leg in legs:
+                if (leg.get('symbol') != symbol or leg.get('side') != 'sell'
+                        or leg.get('type') not in ('limit', 'stop', 'stop_limit')
+                        or leg.get('status') not in active):
+                    continue
+                if leg.get('type') in ('stop', 'stop_limit'):
+                    price = D(str(leg.get('stop_price', 0)))
+                    if not price.is_finite() or price <= 0:
+                        raise ValueError('invalid bracket stop price')
+                identity = leg.get('id')
+                if not identity or identity == parent_id:
+                    raise ValueError('invalid bracket child identity')
+                linked = dict(leg, parent_order_id=parent_id)
+                if identity in result:
+                    # The separately fetched open-order state wins over parent
+                    # detail, but the verified relationship survives missing IDs.
+                    linked.update(result[identity])
+                    linked['parent_order_id'] = parent_id
+                result[identity] = linked
+        return list(result.values())
+
     def _owned(self, o, known):
         return (str(o.get('client_order_id', '')).startswith('pl-') or o.get('parent_order_id') in known
                 or o.get('id') in known)
 
     def coverage(self, symbol, orders):
-        return sum(D(str(o['qty'])) for o in orders if o['symbol'] == symbol and o['side'] == 'sell'
-                   and o.get('type') in STOP_TYPES)
+        return sum(max(D('0'), D(str(o['qty'])) - D(str(o.get('filled_qty', 0)))) for o in orders
+                   if o['symbol'] == symbol and o['side'] == 'sell' and o.get('type') in STOP_TYPES
+                   and o.get('status') not in ('canceled', 'expired', 'rejected', 'filled', 'done_for_day', 'pending_cancel', 'replaced'))
 
     def checks(self, snap):
         a, now, L = snap['account'], self.now(), self.L
@@ -149,6 +198,12 @@ class Engine:
                 missing_qty = q - cov
                 if missing_qty != missing_qty.to_integral_value():
                     self.c.require_review(f'{sym}: fractional stop shortfall needs manual handling')
+                    continue
+                available = p.get('qty_available')
+                if available is not None and D(str(available)) < missing_qty:
+                    reason = f'{sym}: shares reserved by existing exits; reconcile linked stop before another sell'
+                    if self.c.read().get('reason') != reason:
+                        self.c.require_review(reason)
                     continue
                 missing = int(missing_qty)
                 entry, cur = D(str(p['avg_entry_price'])), D(str(p.get('current_price', p['avg_entry_price'])))
