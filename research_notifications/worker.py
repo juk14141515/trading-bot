@@ -114,7 +114,10 @@ def tick(report, state, now):
         if kind == 'changes':
             names = [labels[k].split(':')[0] for k in sorted(pending) if k in labels]
             if names:lines.append('Changed: ' + ', '.join(names[:6]))
-        lines.extend(message_brief(report, now))
+        brief=message_brief(report,now)
+        if kind=='recap' and isinstance(report.get('market_recap'),list):
+            lines.extend(brief[:3]);lines.extend(clean(line,300) for line in report['market_recap'][:4])
+        else:lines.extend(brief)
         footer = '\nNo trading settings changed.\n' + LINK
         message = '\n'.join(lines)[:1700-len(footer)] + footer
         event = {'id': hashlib.sha256(f'{now}:{kind}:{message}'.encode()).hexdigest(),
@@ -131,7 +134,7 @@ def tick(report, state, now):
     return state
 
 
-def run(report_path, state_dir, publish_dir, now=None, senders=None, environ=None):
+def run(report_path, state_dir, publish_dir, now=None, senders=None, environ=None,market_report_path=None):
     now = time.time() if now is None else now
     environ = os.environ if environ is None else environ
     senders = senders or {'ntfy': send_ntfy, 'discord': send_discord}
@@ -147,6 +150,13 @@ def run(report_path, state_dir, publish_dir, now=None, senders=None, environ=Non
             report = read(report_path)
         except (OSError, ValueError):
             report = {}
+        market={}
+        if market_report_path:
+            try:
+                market=read(market_report_path,16000)
+                if not 0<=now-market.get('at',0)<=180:raise ValueError('Stale market notification report')
+                report['market_recap']=market.get('digest_lines',[])
+            except (OSError,ValueError,TypeError):market={}
         # Never overwrite a still-pending delivery, even during initial activation.
         if not state.get('pending'):
             state['_attention_receipt']=attention_receipt()
@@ -186,6 +196,7 @@ def run(report_path, state_dir, publish_dir, now=None, senders=None, environ=Non
                   'summary': latest.get('message', 'No update yet'), 'event_at': latest.get('created_at'),
                   'channels': latest.get('channels', {}), 'pending': bool(state.get('pending')),
                   'device_receipt': 'unconfirmed'}
+        if market:public['market_notifications']={key:market.get(key) for key in ('at','summary','event_at','channels','pending','device_receipt','policy','active_issues')}
         write(state_dir / 'state.json', state)
         write(publish_dir / 'latest.json', public)
         return public

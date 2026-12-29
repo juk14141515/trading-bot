@@ -2,6 +2,8 @@
 log.txt
 __pycache__/
 *.pyc
+/research_vault/
+/research_review/
 
 # Server credentials and local recovery material
 .env.*

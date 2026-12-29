@@ -4,12 +4,75 @@ import hashlib
 import io
 import time
 import zipfile
+import re
+import sqlite3
 from pathlib import Path
 from flask import jsonify, redirect, render_template, request, send_file, session
 from ponder_team_brief import brief
 
 
 def register(app, report=Path('/srv/ponder-research-team/latest.json'),audit_root=Path('/srv/ponder-gate-audit')):
+    @app.get('/command/review')
+    def market_review_page():
+        if session.get('authenticated') is not True:return redirect('/login')
+        return render_template('market_review.html')
+
+    @app.get('/api/research/review')
+    @app.get('/api/research/review/<symbol>')
+    def market_review_status(symbol=None):
+        if session.get('authenticated') is not True:return jsonify(error='Sign in required'),401
+        if symbol is not None and not re.fullmatch(r'[A-Z][A-Z.]{0,9}',symbol):return jsonify(error='Invalid symbol'),400
+        from market_review import summary,detail
+        try:value=detail(symbol) if symbol else summary()
+        except (OSError,ValueError,TypeError,KeyError,sqlite3.Error):
+            return jsonify(status='unavailable',message='Completed candle history or review data is not available yet.',execution_enabled=False),503
+        response=jsonify(value);response.headers['Cache-Control']='private, no-store';return response
+
+    @app.get('/command/watch/vault.zip')
+    def scanner_vault_download():
+        if session.get('authenticated') is not True:return redirect('/login')
+        root=Path('/home/ubuntu/trading-bot/research_vault')
+        if root.is_symlink() or not root.exists():return jsonify(error='Scanner notes are not available yet'),503
+        buffer=io.BytesIO();total=0
+        with zipfile.ZipFile(buffer,'w',zipfile.ZIP_DEFLATED) as archive:
+            for path in sorted(root.rglob('*.md')):
+                if path.is_symlink() or not path.is_file() or not path.resolve().is_relative_to(root.resolve()):continue
+                size=path.stat().st_size
+                if size>1_000_000 or total+size>20_000_000:return jsonify(error='Vault export exceeds size limit'),413
+                total+=size;archive.writestr(str(path.relative_to(root)),path.read_bytes())
+        buffer.seek(0)
+        response=send_file(buffer,as_attachment=True,download_name='Ponder-Research-Vault.zip',mimetype='application/zip')
+        response.headers['Cache-Control']='private, no-store';return response
+
+    @app.get('/command/watch')
+    def market_watch_page():
+        if session.get('authenticated') is not True:return redirect('/login')
+        return render_template('market_watch.html')
+
+    @app.get('/api/research/watch')
+    @app.get('/api/research/watch/<symbol>')
+    def market_watch_status(symbol=None):
+        if session.get('authenticated') is not True:return jsonify(error='Sign in required'),401
+        if symbol is not None and not re.fullmatch(r'[A-Z][A-Z.]{0,9}',symbol):return jsonify(error='Invalid symbol'),400
+        root=Path('/srv/ponder-market-watch')
+        path=root/'symbols'/(symbol+'.json') if symbol else root/'latest.json'
+        try:
+            if path.is_symlink() or path.stat().st_size>1_000_000:raise ValueError('Invalid report')
+            value=json.loads(path.read_bytes())
+            age=time.time()-value.get('updated_at',value.get('fetched_at',0))
+            value.update(fresh=0<=age<=172800,age_seconds=round(age))
+            if symbol:
+                valuation=Path('/srv/ponder-valuation/symbols')/(symbol+'.json')
+                try:
+                    if valuation.is_symlink() or valuation.stat().st_size>100000:raise ValueError('Invalid valuation')
+                    extra=json.loads(valuation.read_bytes())
+                    extra['fresh']=0<=time.time()-extra.get('observed_at',0)<=172800
+                    value['valuation']=extra
+                except (OSError,ValueError,TypeError):value['valuation']={'status':'not_yet_collected','valuation_label':'unknown_intrinsic_value'}
+        except (OSError,ValueError,TypeError):
+            return jsonify(status='unavailable',execution_enabled=False),503
+        response=jsonify(value);response.headers['Cache-Control']='private, no-store';return response
+
     @app.get('/command/team')
     def research_team_page():
         if session.get('authenticated') is not True:return redirect('/login')
@@ -71,9 +134,13 @@ def register(app, report=Path('/srv/ponder-research-team/latest.json'),audit_roo
             identifier=row.get('id','')
             if len(identifier)==64 and all(c in '0123456789abcdef' for c in identifier):
                 paths.append((market/(identifier+'.json'),'market/'+identifier+'.json'))
-        paths.extend((Path('/home/ubuntu/ponder-live/data/research')/name,'curated/'+name) for name in ('events.csv','manifest.json'))
+        paths.extend((Path('/home/ubuntu/ponder-live/data/research')/name,'curated/'+name) for name in ('events.csv','manifest.json','calendar.json'))
         paths.extend((Path('/srv/ponder-team-observations')/name,name) for name in ('health.json','bot_status.json','operations.json','account.json','security.json','news.json'))
         paths.extend([(Path('/srv/ponder-research-sec/latest.json'),'sec/latest.json'),
+                      (Path('/srv/ponder-market-watch/latest.json'),'broad_market.json'),
+                      (Path('/srv/ponder-valuation/latest.json'),'valuation.json'),
+                      (Path('/srv/ponder-team-observations/live_fills.json'),'fill_observations.json'),
+                      (Path('/srv/ponder-team-observations/paper_notifications.json'),'paper_notifications.json'),
                       (Path('/home/ubuntu/trading-bot/top_10_candidates_v2.json'),'candidates.json')])
         total=0;buffer=io.BytesIO()
         with zipfile.ZipFile(buffer,'w',zipfile.ZIP_DEFLATED) as archive:

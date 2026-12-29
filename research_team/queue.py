@@ -21,6 +21,8 @@ class Queue:
           CREATE TABLE IF NOT EXISTS notes(id TEXT PRIMARY KEY, at REAL, role TEXT, revision TEXT, payload TEXT);
           CREATE TABLE IF NOT EXISTS experiments(id TEXT PRIMARY KEY, at REAL, revision TEXT, spec TEXT);
           CREATE TABLE IF NOT EXISTS forward(experiment TEXT,event TEXT,value REAL,PRIMARY KEY(experiment,event));
+          CREATE INDEX IF NOT EXISTS notes_latest ON notes(at DESC);
+          CREATE INDEX IF NOT EXISTS tasks_ready ON tasks(state,id);
         ''');self.db.commit()
 
     def close(self):self.db.close()

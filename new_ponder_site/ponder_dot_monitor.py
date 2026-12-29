@@ -130,11 +130,18 @@ def team_rows(now):
     notice = read_report(TEAM_NOTIFICATIONS, now, 300)
     if not notice:
         return (('Research team updates', 'Delivery monitor unavailable or stale'),)
-    channels = notice.get('channels', {})
-    delivery = ' · '.join(f"{channel}: {'server accepted' if isinstance(channels.get(channel), dict) and channels[channel].get('status') == 'server_accepted' else 'unconfirmed'}"
-                          for channel in ('ntfy', 'discord'))
-    return (('Research team updates', str(notice.get('summary', 'No update yet'))[:1800]),
-            ('Team message delivery', delivery + '; device receipt unconfirmed'))
+    channels=notice.get('channels',{})
+    delivery=' · '.join(f"{channel}: {'server accepted' if isinstance(channels.get(channel),dict) and channels[channel].get('status')=='server_accepted' else 'unconfirmed'}" for channel in ('ntfy','discord'))
+    rows=[('Research team updates', str(notice.get('summary', 'No update yet'))[:1800]),
+          ('Team message delivery', delivery + '; device receipt unconfirmed')]
+    market=notice.get('market_notifications',{})
+    if isinstance(market,dict) and 0<=now-market.get('at',0)<=300:
+        receipts=market.get('channels',{})
+        accepted=', '.join(channel for channel in ('ntfy','discord')
+                           if isinstance(receipts.get(channel),dict) and receipts[channel].get('status')=='server_accepted')
+        rows.extend([('Live fills and market alerts',str(market.get('summary','No update yet'))[:1800]),
+                     ('Market alert delivery',(accepted+' server accepted' if accepted else 'Unconfirmed')+'; device receipt unconfirmed')])
+    return tuple(rows)
 
 
 def pause_reason(state):

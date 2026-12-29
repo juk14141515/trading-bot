@@ -36,4 +36,4 @@ def independent_blocks(rows, calendar=None):
 
 
 def calendar_from(source):
-    return [r['timestamp'][:10] for r in source['datasets'].get('SPY',{}).get('bars',[])]
+    return source.get('calendar_sessions') or [r['timestamp'][:10] for r in source['datasets'].get('SPY',{}).get('bars',[])]

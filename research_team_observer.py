@@ -3,6 +3,10 @@ import argparse
 import json
 import sys
 import time
+import sqlite3
+import hashlib
+import math
+from decimal import Decimal
 from datetime import datetime, timezone
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parent))
@@ -10,15 +14,43 @@ from research_team.inputs import read_json
 from research_team.worker import save
 
 
+def fill_observations(inputs,now):
+    """Read-only live ledger telemetry, stripped of broker/account identifiers."""
+    path=Path(inputs)/'live_fills.sqlite3'
+    report={'status':'unavailable','observed_at':now,'source':'live_engine_fill_ledger','records':[]}
+    try:
+        if path.is_symlink() or not path.is_file():return report
+        with sqlite3.connect('file:'+str(path)+'?mode=ro',uri=True,timeout=2) as db:
+            rows=db.execute('SELECT order_id,symbol,side,kind,qty,price,filled_ts,cid FROM fills ORDER BY filled_ts DESC LIMIT 500').fetchall()
+            plans={r[0]:{'score':r[1],'entry_score':r[2],'stop':r[3],'take':r[4]} for r in db.execute('SELECT cid,score,entry_score,stop,take FROM plans')}
+        records=[]
+        for order_id,symbol,side,kind,qty,price,stamp,cid in reversed(rows):
+            if not isinstance(symbol,str) or not symbol.isalpha() or not 1<=len(symbol)<=6 or side not in ('buy','sell'):continue
+            q=Decimal(str(qty));p=float(price)
+            if not q.is_finite() or q<=0 or q>10**9 or not math.isfinite(p) or not 0<p<10**9:continue
+            if stamp is not None and (not math.isfinite(float(stamp)) or not 0<float(stamp)<=now+1):continue
+            records.append({'id':hashlib.sha256(str(order_id).encode()).hexdigest(),'symbol':symbol,'side':side,
+                            'kind':kind if kind in ('entry','target','stop','other_exit') else 'unattributed',
+                            'qty':str(q),'price':p,'filled_at':stamp,'plan':plans.get(cid)})
+        report.update(status='available',records=records,recorded_fills=len(records),
+                      coverage='Last 500 recorded terminal orders; open partial fills may not appear until terminal. No account credentials or original order IDs exported.')
+    except (sqlite3.Error,OSError,ValueError,TypeError,ArithmeticError):pass
+    return report
+
+
 def observe(inputs,output):
     fields={'health.json':('at','hard','level','positions','protected','rows','score','state'),
             'bot_status.json':('trading_state','status_updated_at','why_not_trading'),
             'operations.json':('checks','healthy','market','observed_at','schema_version'),
             'security.json':('version','checked_at','checks','scope','journal_error'),
-            'news.json':('updated_at','news','status')}
+            'news.json':('updated_at','news','status','sources','provider','coverage_note'),
+            'calendar.json':('schema','source','start','end','fetched_at','sessions'),
+            'paper_notifications.json':('paused','scope','changed_at','live_alerts_unchanged')}
+    fields['scanner.json']=('updated_at','symbols_attempted','discovered_symbols','candidates_published')
     for name,allowed in fields.items():
-        data=read_json(Path(inputs)/name,65536)
+        data=read_json(Path(inputs)/name,2_000_000 if name=='calendar.json' else 65536)
         save(Path(output)/name,{key:data[key] for key in allowed if key in data})
+    save(Path(output)/'live_fills.json',fill_observations(inputs,time.time()))
     existing=read_json(Path(inputs)/'account.json',2_000_000)
     try:
         stamp=datetime.fromisoformat(existing['collected_at'].replace('Z','+00:00'))
