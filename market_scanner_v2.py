@@ -259,6 +259,9 @@ def main():
     from scanner_journal import export
     try:export(report,selected,Path('research_vault'))
     except OSError:print('Scanner notes export unavailable; candidate publication completed')
+    from market_review import record_observations
+    try:record_observations(report,results)
+    except Exception as error:print('Passive review observations unavailable: '+type(error).__name__+'; candidate publication completed')
 
     print("\nTOP 15 OPPORTUNITIES")
     print(df.head(15).to_string(index=False))

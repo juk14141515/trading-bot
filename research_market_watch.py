@@ -154,7 +154,16 @@ def refresh(api, store=STORE, now=None, batch_size=100):
     asof=completed_session(cal,now)
     cursor=state['cursor'];universe=state['universe']
     chosen=universe[cursor:cursor+batch_size]
-    symbols=sorted(set(chosen+['SPY']))
+    active=[]
+    try:
+        path=Path('/run/ponder-active-candidates.json')
+        if path.is_symlink() or path.stat().st_size>100000 or not 0<=now-path.stat().st_mtime<=1800:
+            raise ValueError('Active shortlist unavailable')
+        values=json.loads(path.read_text())
+        if not isinstance(values,list):raise ValueError('Invalid active shortlist')
+        active=[row['symbol'] for row in values[:20] if isinstance(row,dict) and row.get('symbol') in universe]
+    except (OSError,ValueError,TypeError):pass
+    symbols=sorted(set(chosen+active+['SPY']))
     params={'symbols':','.join(symbols),'timeframe':'1Day','start':(today-timedelta(days=500)).isoformat()+'T00:00:00Z',
             'end':(datetime.fromisoformat(asof)+timedelta(days=1)).replace(tzinfo=NY).isoformat(),
             'limit':10000,'adjustment':'split','feed':'iex','sort':'asc'}
@@ -174,7 +183,7 @@ def refresh(api, store=STORE, now=None, batch_size=100):
     for symbol in symbols:
         try:report=analyze(symbol,bars[symbol],asof,benchmark,session_dates=session_dates)
         except (ValueError,KeyError,TypeError):report=dict(symbol=symbol,status='invalid_history',asof=None)
-        report.update(fetched_at=now,requested_asof=asof,
+        report.update(fetched_at=now,requested_asof=asof,ohlcv=bars[symbol],
                       bar_sha256=hashlib.sha256(json.dumps(bars[symbol],sort_keys=True).encode()).hexdigest())
         write(store/'symbols'/(symbol+'.json'),report)
     state['cursor']=(cursor+len(chosen))%len(universe)
@@ -200,7 +209,7 @@ def refresh(api, store=STORE, now=None, batch_size=100):
     output=dict(version=1,analysis_version=2,updated_at=now,asof=asof,execution_enabled=False,
                 coverage=dict(eligible_listed_us_symbols=len(universe),seen=sum(counts.values()),fresh=fresh,
                               scored_current=len(reports),unscanned=len(universe)-sum(counts.values()),
-                              status_counts=counts,cursor=state['cursor'],batch_size=len(chosen)),
+                              status_counts=counts,cursor=state['cursor'],batch_size=len(chosen),active_shortlist_refreshed=len(active)),
                 scope='Supported active tradable US exchange-listed stocks and ETFs, not every global stock or OTC security.',
                 coverage_note='Rolling batches; rankings are provisional until coverage is complete. Symbols with missing history remain visible.',
                 tops=tops,price_bands=price_bands)

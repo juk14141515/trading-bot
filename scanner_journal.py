@@ -27,7 +27,7 @@ def export(report,candidates,root):
         if symbol in selected:
             candidate=selected[symbol]
             lines += [f"Daily reference: ${candidate['price']}; score {candidate['final_score']}; entry score {candidate['entry_score']}; bar session {candidate['daily_bar_asof']}.",'']
-        lines += [f'[Price history](https://finance.yahoo.com/quote/{symbol}/history/)','']
+        lines += [f'[Price history](https://finance.yahoo.com/quote/{symbol}/history/) · [Ponder candle review](https://dashboard.ponderinvestai.com/command/review?symbol={symbol})','']
         try:
             p=Path('/srv/ponder-valuation/symbols')/(symbol+'.json')
             if p.is_symlink() or p.stat().st_size>100000:continue

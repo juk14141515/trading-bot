@@ -11,8 +11,9 @@ inactive candidate is preserved privately outside the published source tree.
 ## Coverage and data
 
 `research_market_watch.py` discovers supported active, tradable US exchange-listed
-equities through the existing Alpaca account and processes up to 100 symbols per
-bounded batch. This includes ETFs; the count is not a count of operating companies
+equities through the existing Alpaca account and advances through up to 100 new
+universe entries per bounded batch. It also refreshes up to 20 current live
+shortlist names and SPY, for at most 121 distinct requested symbols. This includes ETFs; the count is not a count of operating companies
 and does not cover every worldwide or OTC stock. A persistent cursor traverses
 the whole eligible list. Daily asset-list refreshes preserve the cursor rather
 than restarting from the alphabet's beginning. The timer waits one minute after
@@ -100,3 +101,7 @@ and publisher, and the fixed legacy scanner remains the discovery fallback.
 New valuation/news models cannot honestly be backtested without historical
 publication vintages; no such validation or automatic strategy promotion is
 claimed by this expansion.
+
+The additional authenticated decision/candle page and passive outcome tracking
+are described in [market-review.md](market-review.md). They do not change order
+execution or interpret missing historical maturity metadata as a win or loss.

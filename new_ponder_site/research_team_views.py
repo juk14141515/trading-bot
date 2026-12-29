@@ -5,12 +5,29 @@ import io
 import time
 import zipfile
 import re
+import sqlite3
 from pathlib import Path
 from flask import jsonify, redirect, render_template, request, send_file, session
 from ponder_team_brief import brief
 
 
 def register(app, report=Path('/srv/ponder-research-team/latest.json'),audit_root=Path('/srv/ponder-gate-audit')):
+    @app.get('/command/review')
+    def market_review_page():
+        if session.get('authenticated') is not True:return redirect('/login')
+        return render_template('market_review.html')
+
+    @app.get('/api/research/review')
+    @app.get('/api/research/review/<symbol>')
+    def market_review_status(symbol=None):
+        if session.get('authenticated') is not True:return jsonify(error='Sign in required'),401
+        if symbol is not None and not re.fullmatch(r'[A-Z][A-Z.]{0,9}',symbol):return jsonify(error='Invalid symbol'),400
+        from market_review import summary,detail
+        try:value=detail(symbol) if symbol else summary()
+        except (OSError,ValueError,TypeError,KeyError,sqlite3.Error):
+            return jsonify(status='unavailable',message='Completed candle history or review data is not available yet.',execution_enabled=False),503
+        response=jsonify(value);response.headers['Cache-Control']='private, no-store';return response
+
     @app.get('/command/watch/vault.zip')
     def scanner_vault_download():
         if session.get('authenticated') is not True:return redirect('/login')
