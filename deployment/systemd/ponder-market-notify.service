@@ -1,0 +1,33 @@
+[Unit]
+Description=Ponder confirmed live fills and market-input notifications (no execution access)
+After=network-online.target
+[Service]
+Type=oneshot
+User=ponder-market-notify
+Group=ponder-market-notify
+SupplementaryGroups=ponder-research
+WorkingDirectory=/opt/ponder-research-notify
+ExecStart=/usr/bin/python3 -I -B /opt/ponder-research-notify/market_notify_runner.py
+EnvironmentFile=/etc/ponder-research-notify/destinations.env
+RuntimeDirectory=ponder-market-notify
+StateDirectory=ponder-market-notify
+BindReadOnlyPaths=-/srv/ponder-market-watch/latest.json:/run/ponder-market-notify/watch.json
+BindReadOnlyPaths=-/srv/ponder-research-news/latest.json:/run/ponder-market-notify/news.json
+BindReadOnlyPaths=-/srv/ponder-valuation/latest.json:/run/ponder-market-notify/valuation.json
+BindReadOnlyPaths=-/srv/ponder-team-observations/live_fills.json:/run/ponder-market-notify/fills.json
+BindReadOnlyPaths=-/srv/ponder-team-observations/scanner.json:/run/ponder-market-notify/scanner.json
+BindReadOnlyPaths=-/srv/ponder-research-data/manifest.json:/run/ponder-market-notify/calendar.json
+ReadWritePaths=/var/lib/ponder-market-notify /srv/ponder-market-notify
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+UMask=0022
+MemoryMax=64M
+CPUQuota=5%
+Nice=15
+TasksMax=4
+TimeoutStartSec=45

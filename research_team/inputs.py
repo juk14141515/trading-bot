@@ -28,6 +28,53 @@ def numeric(value):
         return None
 
 
+def finality(root,now):
+    """Validate the existing maturity attestation without timezone dependencies
+    on the optional Windows worker. Epoch opens/closes come from the publisher's
+    exchange calendar; no weekday calendar is inferred from prices.
+    """
+    calendar_path=root/'maturity_calendar.json'
+    if not calendar_path.exists():calendar_path=root/'curated/calendar.json'
+    value=read_json(calendar_path,2_000_000)
+    try:
+        fetched=numeric(value['fetched_at'])
+        if value['schema']!=1 or value['source']!='alpaca-calendar' or fetched is None or not -300<=now.timestamp()-fetched<=72*3600:raise ValueError
+        start,end=value['start'],value['end']
+        if not start<=now.date().isoformat()<=end:raise ValueError
+        records=value['sessions'];checked=[];previous=''
+        if not isinstance(records,list) or not 1<=len(records)<=20000:raise ValueError
+        for record in records:
+            day=record['date'];opened=numeric(record['open']);closed=numeric(record['close'])
+            parsed=datetime.strptime(day,'%Y-%m-%d')
+            if (day<=previous or not start<=day<=end or parsed.weekday()>=5 or opened is None or closed is None
+                    or not 0<closed-opened<=8*3600 or datetime.fromtimestamp(opened,timezone.utc).date().isoformat()!=day
+                    or datetime.fromtimestamp(closed,timezone.utc).date().isoformat()!=day):raise ValueError
+            checked.append({'date':day,'open':opened,'close':closed});previous=day
+        fingerprint=digest([start,end,checked]);index={r['date']:i for i,r in enumerate(checked)}
+        def accepts(row):
+            i=index.get(row.get('session'));observed=numeric(row.get('outcome_observed_at'))
+            horizon=checked[i+1:i+6] if i is not None else []
+            return (str(row.get('maturity_version'))=='1' and row.get('calendar_digest')==fingerprint and len(horizon)==5
+                    and row.get('horizon_end')==horizon[-1]['date'] and observed is not None
+                    and horizon[-1]['close']+7200<=observed<=now.timestamp()+1)
+        accepts.sessions=[r["date"] for r in checked]
+        return accepts
+    except (KeyError,TypeError,ValueError,OverflowError,OSError):return None
+
+
+def broad_summary(root,now):
+    value=read_json(root/'broad_market.json',1_000_000)
+    stamp=numeric(value.get('updated_at'))
+    if value.get('version')!=1 or stamp is None or not 0<=now.timestamp()-stamp<=1800:return {'fresh':False,'coverage':{},'tops':{}}
+    coverage={key:value.get('coverage',{}).get(key) for key in ('eligible_listed_us_symbols','seen','fresh','scored_current','unscanned')}
+    tops={}
+    for horizon in ('short','medium','long'):
+        tops[horizon]=[{key:r.get(key) for key in ('symbol','price','trend','scores','asof')}
+                       for r in value.get('tops',{}).get(horizon,[])[:10] if isinstance(r,dict)]
+    return {'fresh':True,'asof':value.get('asof'),'analysis_version':value.get('analysis_version'),
+            'coverage':coverage,'tops':tops,'scope':'Rotating supported US listings; partial coverage is not market-wide breadth'}
+
+
 def load(root, now):
     root=Path(root)
     market=read_json(root/'market/manifest.json')
@@ -59,7 +106,8 @@ def load(root, now):
         symbol=str(descriptor.get('symbol',''))
         if symbol.isalpha() and symbol.isupper() and len(symbol)<=6:
             datasets[symbol]={'bars':valid,'id':identifier,'feed':descriptor.get('feed'),'asof':descriptor.get('last_session')}
-    events=[];rejected=0;seen=set()
+    events=[];rejected=0;seen=set();accepts=finality(root,now)
+    if accepts is None:problems.append('Verified research maturity calendar unavailable; outcome rows withheld')
     event_path=root/'curated/events.csv'
     if event_path.is_file() and not event_path.is_symlink() and event_path.stat().st_size<=20_000_000:
         with event_path.open(encoding='utf-8-sig',newline='') as stream:
@@ -74,7 +122,7 @@ def load(root, now):
                     entered=datetime.fromisoformat(row.get('ts_utc','').replace('Z','+00:00'))
                     observed=entered.tzinfo is not None and entered<=now
                 except (ValueError,TypeError):observed=False
-                if row.get('valid')!='1' or value is None or mature is None or not observed or abs(value)>100 or session>now.date().isoformat() or not identifier or identifier in seen:
+                if row.get('valid')!='1' or value is None or mature is None or not observed or abs(value)>100 or session>now.date().isoformat() or not identifier or identifier in seen or accepts is None or not accepts(row):
                     rejected+=1;continue
                 seen.add(identifier)
                 events.append({'id':identifier,'session':session,'at':row.get('ts_utc'), 'symbol':row.get('symbol','')[:12],
@@ -96,13 +144,17 @@ def load(root, now):
     candidates=read_json(root/'candidates.json')
     if isinstance(candidates,dict):candidates=candidates.get('candidates',candidates.get('top_candidates',[]))
     if not isinstance(candidates,list):candidates=[]
-    source={'market':market,'datasets':datasets,'events':events,'rejected_events':rejected,'problems':problems,
+    source={'calendar_sessions':accepts.sessions if accepts else [],'market':market,'datasets':datasets,'events':events,'rejected_events':rejected,'problems':problems,
             'manifest':manifest,'candidates':candidates[:30], 'sec':read_json(root/'sec/latest.json'),
             'bot':read_json(root/'bot_status.json'),'health':read_json(root/'health.json'),
             'operations':read_json(root/'operations.json'),'account':read_json(root/'account.json'),
             'security':read_json(root/'security.json'),'news':read_json(root/'news.json'),
-            'live_fills':live_fills,'live_export_available':live_export_available}
+            'live_fills':live_fills,'live_export_available':live_export_available,
+            'broad_market':broad_summary(root,now),'valuation':read_json(root/'valuation.json',65536),
+            'fill_observations':read_json(root/'fill_observations.json',1_000_000),
+            'paper_notifications':read_json(root/'paper_notifications.json',4096)}
     # Timestamp-only report rewrites must not be mistaken for new evidence.
     source['revision']=digest({'datasets':{s:d['id'] for s,d in datasets.items()},'events':events,
-                               'sec':source['sec'].get('revision'),'candidates':candidates[:30],'closed_fills':live_fills})
+                               'sec':source['sec'].get('revision'),'candidates':candidates[:30],'closed_fills':live_fills,
+                               'broad_market':source['broad_market']})
     return source

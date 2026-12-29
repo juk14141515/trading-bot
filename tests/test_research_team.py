@@ -66,6 +66,17 @@ class ResearchStatistics(unittest.TestCase):
 
 
 class DurableQueue(unittest.TestCase):
+    def test_latest_notes_query_uses_index_and_keeps_chronology(self):
+        with tempfile.TemporaryDirectory() as folder:
+            queue=Queue(pathlib.Path(folder)/'queue.sqlite')
+            with queue.db:
+                queue.db.executemany('INSERT INTO notes VALUES (?,?,?,?,?)',[(str(i),i,'test','r',json.dumps({'metrics':{}})) for i in range(100)])
+            plan=' '.join(str(tuple(r)) for r in queue.db.execute('EXPLAIN QUERY PLAN SELECT at,role,revision,payload FROM notes ORDER BY at DESC LIMIT 30'))
+            self.assertIn('notes_latest',plan)
+            notes=queue.dashboard()['notes']
+            self.assertEqual([r['at'] for r in notes],list(range(99,69,-1)))
+            queue.close()
+
     def test_code_update_rechecks_a_completed_role_without_waiting_for_next_cadence(self):
         with tempfile.TemporaryDirectory() as folder:
             queue=Queue(pathlib.Path(folder)/'queue.sqlite');roles=[{'id':'test','cadence':3600}]
@@ -102,12 +113,28 @@ class SourceValidation(unittest.TestCase):
     def test_incomplete_horizons_and_future_timestamps_are_excluded(self):
         with tempfile.TemporaryDirectory() as folder:
             root=pathlib.Path(folder);(root/'curated').mkdir()
-            fields=['event_id','family','symbol','session','ts_utc','valid','bracket_5d','ret_5d','score']
+            from datetime import date
+            days=[];day=datetime(2026,12,1,tzinfo=timezone.utc)
+            while day.month==12:
+                if day.weekday()<5:days.append({'date':day.date().isoformat(),'open':day.replace(hour=14,minute=30).timestamp(),'close':day.replace(hour=21).timestamp()})
+                day+=timedelta(days=1)
+            cal={'schema':1,'source':'alpaca-calendar','start':'2026-12-01','end':'2026-12-31','fetched_at':NOW.timestamp(),'sessions':days}
+            (root/'curated/calendar.json').write_text(json.dumps(cal))
+            # Server workers consume the observer's sanitized calendar copy;
+            # PC exports retain the original curated/calendar.json layout.
+            from research_team.inputs import finality
+            (root/'maturity_calendar.json').write_text(json.dumps(cal))
+            self.assertIsNotNone(finality(root,NOW))
+            (root/'maturity_calendar.json').unlink()
+            fingerprint=digest([cal['start'],cal['end'],days])
+            fields=['event_id','family','symbol','session','ts_utc','valid','bracket_5d','ret_5d','score','maturity_version','horizon_end','outcome_observed_at','calendar_digest']
             with (root/'curated/events.csv').open('w',newline='') as stream:
                 writer=csv.DictWriter(stream,fieldnames=fields);writer.writeheader()
-                base={'event_id':'closed','family':'test','symbol':'ABC','session':'2026-12-01','ts_utc':'2026-12-01T15:00:00Z','valid':'1','bracket_5d':'1','ret_5d':'2','score':'70'}
+                base={'event_id':'closed','family':'test','symbol':'ABC','session':'2026-12-01','ts_utc':'2026-12-01T15:00:00Z','valid':'1','bracket_5d':'1','ret_5d':'2','score':'70',
+                      'maturity_version':1,'horizon_end':'2026-12-08','outcome_observed_at':NOW.timestamp()-10,'calendar_digest':fingerprint}
                 writer.writerow(base);writer.writerow(dict(base,event_id='early-stop',ret_5d=''))
                 writer.writerow(dict(base,event_id='future',session='2026-12-15',ts_utc='2026-12-15T23:59:00Z'))
+                writer.writerow(dict(base,event_id='unattested',maturity_version=''))
             loaded=load(root,NOW);self.assertEqual([r['id'] for r in loaded['events']],['closed'])
 
     def test_old_headlines_are_not_current_catalysts(self):

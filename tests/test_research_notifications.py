@@ -60,6 +60,17 @@ class TeamMessages(unittest.TestCase):
         tick(report(afternoon + 60), state, afternoon + 60)
         self.assertNotIn('pending', state)
 
+    def test_market_details_join_existing_recap_only_once(self):
+        state=tick(report(),{},NOW);state.pop('pending')
+        afternoon=NOW+75*60
+        value=report(afternoon);value['market_recap']=['Market coverage: 100/13000','Company metrics: 10']
+        tick(value,state,afternoon)
+        message=state.pop('pending')['message']
+        self.assertEqual(message.count('Market coverage:'),1)
+        self.assertIn('Company metrics:',message)
+        tick(value,state,afternoon+60)
+        self.assertNotIn('pending',state)
+
     def test_partial_channel_failure_only_retries_failed_channel(self):
         calls = []
         def sender(channel):
@@ -113,11 +124,15 @@ class TeamMessages(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory)/'notice.json'
             path.write_text(json.dumps({'at': NOW, 'summary': '<script>Research update</script>',
-                'channels': {'ntfy': {'status': 'server_accepted'}, 'discord': {'status': 'unconfirmed'}}}))
+                'channels': {'ntfy': {'status': 'server_accepted'}, 'discord': {'status': 'unconfirmed'}},
+                'market_notifications':{'at':NOW,'summary':'<script>Market update</script>',
+                    'channels':{'ntfy':{'status':'server_accepted'}}}}))
             with patch.object(dot, 'TEAM_NOTIFICATIONS', path):
                 rows = dot.team_rows(NOW)
                 self.assertIn('ntfy: server accepted', rows[1][1])
                 self.assertIn('discord: unconfirmed', rows[1][1])
+                self.assertEqual(rows[2][0],'Live fills and market alerts')
+                self.assertIn('ntfy server accepted',rows[3][1])
                 self.assertIn('stale', dot.team_rows(NOW+301)[0][1])
                 from flask import Flask, render_template_string
                 with Flask(__name__).app_context():

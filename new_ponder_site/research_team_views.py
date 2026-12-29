@@ -134,9 +134,13 @@ def register(app, report=Path('/srv/ponder-research-team/latest.json'),audit_roo
             identifier=row.get('id','')
             if len(identifier)==64 and all(c in '0123456789abcdef' for c in identifier):
                 paths.append((market/(identifier+'.json'),'market/'+identifier+'.json'))
-        paths.extend((Path('/home/ubuntu/ponder-live/data/research')/name,'curated/'+name) for name in ('events.csv','manifest.json'))
+        paths.extend((Path('/home/ubuntu/ponder-live/data/research')/name,'curated/'+name) for name in ('events.csv','manifest.json','calendar.json'))
         paths.extend((Path('/srv/ponder-team-observations')/name,name) for name in ('health.json','bot_status.json','operations.json','account.json','security.json','news.json'))
         paths.extend([(Path('/srv/ponder-research-sec/latest.json'),'sec/latest.json'),
+                      (Path('/srv/ponder-market-watch/latest.json'),'broad_market.json'),
+                      (Path('/srv/ponder-valuation/latest.json'),'valuation.json'),
+                      (Path('/srv/ponder-team-observations/live_fills.json'),'fill_observations.json'),
+                      (Path('/srv/ponder-team-observations/paper_notifications.json'),'paper_notifications.json'),
                       (Path('/home/ubuntu/trading-bot/top_10_candidates_v2.json'),'candidates.json')])
         total=0;buffer=io.BytesIO()
         with zipfile.ZipFile(buffer,'w',zipfile.ZIP_DEFLATED) as archive:

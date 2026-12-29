@@ -21,6 +21,8 @@ def data_steward(source, now, previous):
     if not source['datasets']:issues.append('No verified market datasets available')
     if market.get('daily_feed')=='iex':issues.append('IEX volume is single-exchange, not market-wide')
     if market.get('quality_failures'):issues.append('Publisher reports data quality failures')
+    broad=source.get('broad_market',{})
+    if not broad.get('fresh'):issues.append('Expanded-universe summary unavailable or stale')
     completed=[s.get('date') for s in market.get('sessions',[]) if isinstance(s.get('close'),(int,float)) and s['close']+7200<=now.timestamp()]
     if completed and market.get('daily_asof')!=max(completed):issues.append('Daily data has not reached the latest completed publication session')
     issues.extend(str(v)[:250] for v in market.get('coverage_gaps',[])[:8])
@@ -32,7 +34,8 @@ def data_steward(source, now, previous):
     return result('needs_review' if issues else 'completed','Source quality and coverage audit',issues+['Research events require a complete five-session horizon; early stop outcomes alone are excluded to avoid maturity-selection bias.'],
                   {'verified_datasets':len(source['datasets']),'matured_events':len(source['events']),
                    'excluded_rows':source['rejected_events'],'daily_asof':market.get('daily_asof'),
-                   'daily_feed':market.get('daily_feed'),'events_built_at':generated})
+                   'daily_feed':market.get('daily_feed'),'events_built_at':generated,
+                   'expanded_universe':broad.get('coverage',{}),'expanded_asof':broad.get('asof')})
 
 
 def market_analyst(source, now, previous):
@@ -47,7 +50,9 @@ def market_analyst(source, now, previous):
     return result('completed' if rows else 'blocked','Completed-session trend and breadth',
                   ['Descriptive fixed-universe daily analysis; not an intraday forecast.'],
                   {'asof':source['market'].get('daily_asof'),'above_sma20':sum(r['above_sma20'] for r in rows),
-                   'covered':len(rows),'relative_strength':rows})
+                   'covered':len(rows),'relative_strength':rows,
+                   'expanded_discovery':source.get('broad_market',{}),
+                   'coverage_note':'Verified fixed-universe breadth and rotating broad discovery are separate; missing coverage is not a signal.'})
 
 
 def setup_scout(source, now, previous):
@@ -61,7 +66,8 @@ def setup_scout(source, now, previous):
                                  'hypothesis':'Compare future outcomes against the unchanged benchmark with predeclared costs.'})
     return result('completed' if source['datasets'] else 'blocked','Daily setup hypotheses for review',
                   ['These completed-bar watches are not entry recommendations or current executable prices.'],
-                  {'setups':setups,'scanner_candidates_observed':len(source['candidates'])})
+                  {'setups':setups,'scanner_candidates_observed':len(source['candidates']),
+                   'expanded_horizon_watches':source.get('broad_market',{}).get('tops',{})})
 
 
 def edge_researcher(source, now, previous):
@@ -154,7 +160,8 @@ def bot_observer(source, now, previous):
                   {'health_level':health.get('level'),'engine_state':health.get('state'),
                    'health_age_seconds':round(age) if age is not None else None,
                    'positions':health.get('positions'),'protected':health.get('protected'),
-                   'paper_healthy':source['operations'].get('healthy')})
+                   'paper_healthy':source['operations'].get('healthy'),
+                   'paper_alerts_paused':source.get('paper_notifications',{}).get('paused')})
 
 
 def financial_planning(source,now,previous):
@@ -186,6 +193,13 @@ def portfolio_risk(source,now,previous):
 
 
 def execution_quality(source,now,previous):
+    observed=source.get('fill_observations',{})
+    if observed.get('status')=='available' and 0<=now.timestamp()-observed.get('observed_at',0)<=180:
+        count=observed.get('recorded_fills',0)
+        return result('needs_review','Observed live-fill ledger coverage',
+                      ['Confirmed recorded terminal-order fills are separate from paper research. Open partial orders, fees and full broker reconciliation remain outside this input.',
+                       'No recorded fills in this snapshot; no execution performance is established.' if not count else 'Observed fills do not establish profitable performance.'],
+                      {'recorded_fills':count,'source':observed.get('source'),'coverage':observed.get('coverage')})
     fills=source.get('account',{}).get('fills')
     if not isinstance(fills,dict):
         if source.get('live_export_available'):
@@ -219,7 +233,9 @@ def catalyst_analyst(source,now,previous):
                   ['News freshness is judged from the actual headline timestamp, not a rewritten report timestamp.',
                    'No fresh news means no claimed current catalyst; this worker does not infer earnings dates from prices.'],
                   {'fresh_headlines':fresh[:15],'stale_headlines_excluded':stale,'invalid_headlines_excluded':invalid,
-                   'source_updated_at':news.get('updated_at')})
+                   'source_updated_at':news.get('updated_at'),'source_collection_status':news.get('sources',[]),
+                   'valuation_coverage':source.get('valuation',{}),
+                   'valuation_note':'Current vendor metrics are not intrinsic valuations or point-in-time historical backtests.'})
 
 
 def security_analyst(source,now,previous):

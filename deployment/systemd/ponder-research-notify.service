@@ -11,6 +11,7 @@ EnvironmentFile=/etc/ponder-research-notify/destinations.env
 RuntimeDirectory=ponder-research-notify
 StateDirectory=ponder-research-notify
 BindReadOnlyPaths=/srv/ponder-research-team/latest.json:/run/ponder-research-notify/team.json
+BindReadOnlyPaths=-/srv/ponder-market-notify/latest.json:/run/ponder-research-notify/market.json
 ReadWritePaths=/var/lib/ponder-research-notify /srv/ponder-research-notify
 InaccessiblePaths=/srv/ponder-team-observations /var/lib/ponder-research-team
 ProtectSystem=strict
