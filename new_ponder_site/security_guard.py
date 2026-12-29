@@ -98,7 +98,12 @@ def install(app, username, password, directory, password_hash=None, now=time.tim
             expected = session.get('login_csrf', '')
             if (not isinstance(expected, str) or not supplied
                     or not secrets.compare_digest(supplied.encode(), expected.encode())):
-                abort(400)
+                # Reject the stale submission, but let a mobile browser recover
+                # in place without replaying credentials or weakening CSRF.
+                session.pop('login_csrf', None)
+                return render_template('login.html',
+                    error='Your sign-in page expired or its browser session was lost. Please sign in again.',
+                    login_csrf=token()), 400
             origin = request.headers.get('Origin')
             if origin is not None and origin != 'https://dashboard.ponderinvestai.com':
                 abort(403)
