@@ -11,6 +11,15 @@ import time
 PHONE=Path('/var/lib/ponder-voice')
 
 
+def deactivate_observer_injection(path=Path('/etc/systemd/system/ponder-account-observer.service.d/90-injected-live-credential.conf')):
+    """A successful private dedicated-key repair switches off temporary reuse."""
+    if not path.exists():return False
+    if path.is_symlink() or not path.is_file():raise ValueError('Unexpected observer override')
+    path.unlink()
+    subprocess.run(['/usr/bin/systemctl','daemon-reload'],check=True,timeout=4)
+    return True
+
+
 def control(action,value):
     target=PHONE/'conversation-enabled'
     if action=='status':
@@ -41,6 +50,7 @@ def control(action,value):
             backup=path.parent/'credential-recovery';backup.mkdir(mode=0o700,exist_ok=True)
             saved=backup/(str(time.time_ns())+'.env');saved.write_bytes(path.read_bytes());saved.chmod(0o600)
         temporary=path.with_suffix('.tmp');temporary.write_text('PONDER_LIVE_DATA_KEY_ID='+json.dumps(key)+'\nPONDER_LIVE_DATA_SECRET_KEY='+json.dumps(secret)+'\n');temporary.chmod(0o600);temporary.replace(path)
+        deactivate_observer_injection()
         subprocess.run(['/usr/bin/systemctl','start','--no-block','ponder-account-observer.service'],check=True,timeout=4)
         return {'saved':True,'account_identity_verified':True,'execution_enabled':False}
     raise ValueError('Unsupported owner control')
