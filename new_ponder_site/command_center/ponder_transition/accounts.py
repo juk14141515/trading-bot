@@ -2,6 +2,8 @@ import hashlib
 import json
 import math
 import os
+import stat
+from pathlib import Path
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
@@ -56,16 +58,49 @@ class NoRedirect(HTTPRedirectHandler):
         return None
 
 
+def injected_credentials(environment):
+    """Read the fixed credential name from systemd's private credential mount.
+
+    No key is copied into source, shared dotenv, or research-worker inputs. The
+    credential keeps its broker permissions; this client still exposes GET only.
+    """
+    directory=environment.get('CREDENTIALS_DIRECTORY')
+    if not isinstance(directory,str) or not directory.startswith('/'):return None
+    descriptor=None
+    try:
+        descriptor=os.open(Path(directory)/'alpaca-observer.json',os.O_RDONLY|getattr(os,'O_NOFOLLOW',0))
+        info=os.fstat(descriptor)
+        if not stat.S_ISREG(info.st_mode) or info.st_size>2048:
+            raise ValueError
+        raw=os.read(descriptor,2049)
+        if len(raw)>2048:raise ValueError
+        value=json.loads(raw)
+        if not isinstance(value,dict) or set(value)!={'key_id','secret_key'}:raise ValueError
+        for secret in value.values():
+            if not isinstance(secret,str) or not 8<=len(secret)<=200 or any(c.isspace() for c in secret):raise ValueError
+        return value
+    except (OSError,ValueError,TypeError):
+        raise CollectionUnavailable('INJECTED_CREDENTIAL_UNAVAILABLE') from None
+    finally:
+        if descriptor is not None:os.close(descriptor)
+
+
 class ReadOnlyAlpaca:
     def __init__(self, mode, environment=None):
         if mode not in PROFILES:
             raise CollectionUnavailable("INVALID_PROFILE")
         self.endpoint, prefix = PROFILES[mode]
         environment = os.environ if environment is None else environment
-        self.headers = {
-            "APCA-API-KEY-ID": environment.get(prefix + "_KEY_ID"),
-            "APCA-API-SECRET-KEY": environment.get(prefix + "_SECRET_KEY"),
-        }
+        self.credential_source='dedicated_environment'
+        injected=injected_credentials(environment) if mode=='live_observe' and environment.get('CREDENTIALS_DIRECTORY') else None
+        if injected:
+            self.headers={'APCA-API-KEY-ID':injected['key_id'],'APCA-API-SECRET-KEY':injected['secret_key']}
+            self.credential_source='systemd_credential'
+        else:
+            self.headers = {
+                "APCA-API-KEY-ID": environment.get(prefix + "_KEY_ID"),
+                "APCA-API-SECRET-KEY": environment.get(prefix + "_SECRET_KEY"),
+            }
         if not all(isinstance(value, str) and value for value in self.headers.values()):
             raise CollectionUnavailable("DEDICATED_READ_CREDENTIALS_NOT_CONFIGURED")
         self.opener = build_opener(ProxyHandler({}), NoRedirect())
@@ -116,6 +151,7 @@ class AccountMonitor:
             return dict(result, status="ACCOUNT_PIN_REQUIRED")
         try:
             client = self.transport_factory(self.profile["mode"])
+            result['credential_source']=getattr(client,'credential_source','configured_observer')
             account = client.get("account", period)
             reference = account_reference(account.get("id"))
             if reference != self.profile["expected_account_ref"]:
