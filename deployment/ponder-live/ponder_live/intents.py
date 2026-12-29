@@ -44,6 +44,12 @@ class Intents:
         with self._lock:
             return {r[0] for r in self.db.execute("SELECT broker_order_id FROM intents WHERE broker_order_id IS NOT NULL")}
 
+    def latest_entry(self, symbol):
+        # One entry per symbol position; identify its parent from durable intent.
+        with self._lock:
+            row = self.db.execute("SELECT broker_order_id FROM intents WHERE symbol=? AND side='buy' AND broker_order_id IS NOT NULL AND status IN ('SUBMITTED','FILLED','PARTIAL') ORDER BY created DESC LIMIT 1", (symbol,)).fetchone()
+        return row[0] if row else None
+
     def recent_symbol_reject(self, symbol, since_iso):
         with self._lock:
             return self.db.execute("SELECT COUNT(*) FROM intents WHERE symbol=? AND status='REJECTED' AND created>=?", (symbol, since_iso)).fetchone()[0] > 0
