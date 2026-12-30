@@ -17,6 +17,7 @@ BindReadOnlyPaths=-/srv/ponder-valuation/latest.json:/run/ponder-market-notify/v
 BindReadOnlyPaths=-/srv/ponder-team-observations/live_fills.json:/run/ponder-market-notify/fills.json
 BindReadOnlyPaths=-/srv/ponder-team-observations/scanner.json:/run/ponder-market-notify/scanner.json
 BindReadOnlyPaths=-/srv/ponder-research-data/manifest.json:/run/ponder-market-notify/calendar.json
+BindReadOnlyPaths=-/srv/ponder-learning/latest.json:/run/ponder-market-notify/learning.json
 ReadWritePaths=/var/lib/ponder-market-notify /srv/ponder-market-notify
 ProtectSystem=strict
 ProtectHome=yes

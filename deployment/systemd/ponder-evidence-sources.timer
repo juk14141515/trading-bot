@@ -1,0 +1,8 @@
+[Unit]
+Description=Rotate bounded primary-release validation every five minutes
+[Timer]
+OnBootSec=240
+OnUnitInactiveSec=300
+AccuracySec=30
+[Install]
+WantedBy=timers.target

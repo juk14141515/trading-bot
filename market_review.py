@@ -41,6 +41,26 @@ def calendar(home=HOME,now=None):
     return module.Calendar.load(home/'data/research/calendar.json',time.time() if now is None else now)
 
 
+def snapshot_observations(store=STORE):
+    """Publish a checkpointed, atomic reader copy without requiring source WAL
+    writes from isolated consumers. SQLite backup supplies a consistent view.
+    """
+    store=Path(store);source=store/'observations.sqlite3'
+    if not source.exists():return None
+    temporary=store/('.observations-snapshot-'+str(os.getpid())+'.sqlite3')
+    try:
+        with sqlite3.connect('file:'+str(source)+'?mode=ro',uri=True,timeout=2) as original:
+            target=sqlite3.connect(temporary)
+            try:
+                original.backup(target)
+                target.execute('PRAGMA journal_mode=DELETE');target.commit()
+            finally:target.close()
+        temporary.chmod(0o644);temporary.replace(store/'observations.snapshot.sqlite3')
+        return store/'observations.snapshot.sqlite3'
+    finally:
+        if temporary.exists():temporary.unlink()
+
+
 def record_observations(report,rows,store=STORE):
     """First-observed immutable snapshots; identical observations deduplicate.
 
@@ -55,9 +75,15 @@ def record_observations(report,rows,store=STORE):
     if number(report.get('updated_at')) is None or report['updated_at']>observed+1:
         raise ValueError('Invalid scanner observation chronology')
     by_symbol={r['symbol']:r for r in rows}
+    regime_path=ROOT/'static/research/market_regime_filter_latest.json'
+    regime={}
+    try:
+        if 0<=observed-regime_path.stat().st_mtime<=3600:regime=read_json(regime_path,65536)
+    except (OSError,ValueError,TypeError):pass
     with sqlite3.connect(path) as db:
         db.execute('PRAGMA journal_mode=WAL');db.execute('PRAGMA synchronous=FULL')
         db.execute('CREATE TABLE IF NOT EXISTS observations(id TEXT PRIMARY KEY, symbol TEXT, observed REAL, payload TEXT)')
+        db.execute('CREATE INDEX IF NOT EXISTS observation_order ON observations(observed,id)')
         for decision in report['decisions']:
             symbol=decision.get('symbol','')
             if not re.fullmatch(r'[A-Z]{1,5}',symbol):continue
@@ -65,11 +91,15 @@ def record_observations(report,rows,store=STORE):
             data=dict(symbol=symbol,decision=decision['decision'],reason=str(decision['reason'])[:600],
                       score=row.get('final_score'),entry_score=row.get('entry_score'),
                       reference_price=row.get('price'),reference_session=row.get('daily_bar_asof'),
-                      source_sha256=source,threshold_context='Scanner eligibility only; final live gates are separate')
+                      source_sha256=source,threshold_context='Scanner eligibility only; final live gates are separate',
+                      regime_context={'label':str(regime.get('regime','unknown'))[:60],'score':number(regime.get('regime_score'))})
             key=hashlib.sha256(json.dumps(data,sort_keys=True,allow_nan=False).encode()).hexdigest()
-            data.update(id=key,observed_at=observed,source_reported_at=report['updated_at'])
+            data.update(id=key,observed_at=observed,source_reported_at=report['updated_at'],
+                        regime_source_reported_at=regime.get('updated_at'),regime_context_note='Background observed at collection, not proof of live gate or historical quote availability')
             db.execute('INSERT OR IGNORE INTO observations VALUES(?,?,?,?)',
                        (key,symbol,observed,json.dumps(data,allow_nan=False)))
+
+    snapshot_observations(store)
 
 
 def observations(symbol=None,store=STORE,limit=500):

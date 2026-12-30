@@ -12,6 +12,28 @@ from ponder_team_brief import brief
 
 
 def register(app, report=Path('/srv/ponder-research-team/latest.json'),audit_root=Path('/srv/ponder-gate-audit')):
+    @app.get('/command/learning')
+    def learning_review_page():
+        if session.get('authenticated') is not True:return redirect('/login')
+        value={}
+        try:
+            from market_review import read_json
+            value=read_json(Path('/srv/ponder-learning/latest.json'),500_000)
+            value['fresh']=0<=time.time()-value['generated_at']<=3600
+            value['generated_label']=time.strftime('%Y-%m-%d %H:%M UTC',time.gmtime(value['generated_at']))
+        except (OSError,ValueError,TypeError):pass
+        return render_template('learning_review.html',learning=value)
+
+    @app.get('/api/research/learning')
+    def learning_review_status():
+        if session.get('authenticated') is not True:return jsonify(error='Sign in required'),401
+        try:
+            from market_review import read_json
+            value=read_json(Path('/srv/ponder-learning/latest.json'),500_000)
+            value.update(fresh=0<=time.time()-value['generated_at']<=3600)
+        except (OSError,ValueError,KeyError,TypeError):return jsonify(status='unavailable',execution_enabled=False),503
+        response=jsonify(value);response.headers['Cache-Control']='private, no-store';return response
+
     @app.get('/command/review')
     def market_review_page():
         if session.get('authenticated') is not True:return redirect('/login')
@@ -139,6 +161,7 @@ def register(app, report=Path('/srv/ponder-research-team/latest.json'),audit_roo
         paths.extend([(Path('/srv/ponder-research-sec/latest.json'),'sec/latest.json'),
                       (Path('/srv/ponder-market-watch/latest.json'),'broad_market.json'),
                       (Path('/srv/ponder-valuation/latest.json'),'valuation.json'),
+                      (Path('/srv/ponder-learning/latest.json'),'learning.json'),
                       (Path('/srv/ponder-team-observations/live_fills.json'),'fill_observations.json'),
                       (Path('/srv/ponder-team-observations/paper_notifications.json'),'paper_notifications.json'),
                       (Path('/home/ubuntu/trading-bot/top_10_candidates_v2.json'),'candidates.json')])

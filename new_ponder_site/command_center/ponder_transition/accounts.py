@@ -226,7 +226,7 @@ class AccountMonitor:
 
     @staticmethod
     def order(row):
-        fields = ("symbol", "side", "status", "type", "submitted_at", "filled_at")
+        fields = ("symbol", "side", "status", "type", "submitted_at", "filled_at", "time_in_force", "expires_at", "order_class")
         result = {key: row.get(key) for key in fields}
         result["qty"] = money(row["qty"]) if row.get("qty") is not None else None
         result["filled_qty"] = money(row["filled_qty"]) if row.get("filled_qty") is not None else None

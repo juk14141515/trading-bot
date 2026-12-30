@@ -1,0 +1,11 @@
+--- a/deployment/ponder-live/ponder_live/engine.py
++++ b/deployment/ponder-live/ponder_live/engine.py
+@@ -313,7 +313,7 @@
+             self.i.update(cid, 'NOT_PLACED', None, 'paused before submit')
+             return 'paused before submit'
+         payload = {'symbol': plan['symbol'], 'qty': str(plan['qty']), 'side': 'buy', 'type': 'market',
+-                   'time_in_force': 'day', 'order_class': 'bracket', 'client_order_id': cid,
++                   'time_in_force': 'gtc', 'order_class': 'bracket', 'client_order_id': cid,
+                    'take_profit': {'limit_price': str(plan['take'])}, 'stop_loss': {'stop_price': str(plan['stop'])}}
+         try:
+             o = self.b.submit_order(payload)

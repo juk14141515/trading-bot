@@ -1,0 +1,21 @@
+[Unit]
+Description=Ponder free primary-release evidence validation (no trade access)
+[Service]
+Type=oneshot
+User=ubuntu
+WorkingDirectory=/opt/ponder-learning
+ExecStart=/usr/bin/python3 -B /opt/ponder-learning/evidence_sources.py
+StateDirectory=ponder-evidence-sources
+ReadWritePaths=/var/lib/ponder-evidence-sources /srv/ponder-evidence-sources
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CPUQuota=5%
+MemoryMax=96M
+Nice=15
+TasksMax=4
+TimeoutStartSec=50

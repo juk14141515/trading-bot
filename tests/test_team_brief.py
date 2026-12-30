@@ -29,6 +29,14 @@ class TeamBrief(unittest.TestCase):
         self.assertEqual(value['counts']['blocked'], 3)
         self.assertEqual(sum(a['category']=='account' for a in value['actions']), 1)
 
+    def test_restored_observer_does_not_trigger_stale_credential_repair_guidance(self):
+        report=source();role=next(r for r in report['roles'] if r['id']=='financial_planning')
+        role.update(status='needs_review',metrics={'source':'existing_account_observer','account_cash':'379.12'})
+        card=next(r for r in brief(report,NOW)['roles'] if r['id']=='financial_planning')
+        self.assertIn('Verified account data',card['why'])
+        self.assertNotIn('Restore',card['next_step'])
+        self.assertNotIn('credentials',card['next_step'])
+
     def test_engine_red_overrides_routine_research_actions(self):
         report = source()
         report['roles'][0]['metrics']['health_level'] = 'RED'

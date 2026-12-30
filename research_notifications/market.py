@@ -112,10 +112,14 @@ def tick(source,state,now):
 
 
 def digest_lines(source):
-    c=source['watch'].get('coverage',{});v=source['valuation']
+    c=source['watch'].get('coverage',{});v=source['valuation'];learning=source.get('learning',{})
+    lesson='Review recorded fills and pending opportunities; missing maturity data never gets a win/loss label.'
+    if learning:
+        actual=learning.get('actual',{});opportunities=learning.get('opportunities',[])
+        lesson=f"Learning: {actual.get('completed_episodes','unknown')} completed live episodes; {sum(r.get('pending_or_unavailable',0) for r in opportunities)} pending/unavailable scanner cohorts. No automatic parameter changes."
     return [f"Market coverage: {c.get('seen','unknown')}/{c.get('eligible_listed_us_symbols','unknown')} listings observed; {c.get('scored_current','unknown')} currently scored. Partial coverage is not the entire market.",
             f"Company metrics: {v.get('metrics_available','unknown')} available of {v.get('companies_observed','unknown')} observed; news collection: {source['news'].get('status','unavailable')}.",
-            'Review recorded fills and pending opportunities; missing maturity data never gets a win/loss label.',REVIEW]
+            lesson,REVIEW]
 
 
 def run(inputs,state_dir,publish_dir,now=None,senders=None,environ=None):
@@ -126,9 +130,10 @@ def run(inputs,state_dir,publish_dir,now=None,senders=None,environ=None):
         try:state=read(state_dir/'state.json',2_000_000)
         except FileNotFoundError:state={}
         source={}
-        for key,name in [('watch','watch.json'),('news','news.json'),('valuation','valuation.json'),('fills','fills.json'),('scanner','scanner.json'),('calendar','calendar.json')]:
+        for key,name in [('watch','watch.json'),('news','news.json'),('valuation','valuation.json'),('fills','fills.json'),('scanner','scanner.json'),('calendar','calendar.json'),('learning','learning.json')]:
             try:source[key]=read(inputs/name)
             except (OSError,ValueError):source[key]={}
+        if not fresh(source.get('learning',{}),'generated_at',now,3600):source['learning']={}
         tick(source,state,now);write(state_dir/'state.json',state)
         quiet=datetime.fromtimestamp(now,ZONE).hour<7 or datetime.fromtimestamp(now,ZONE).hour>=21
         delivered=0

@@ -152,6 +152,7 @@ def load(root, now):
             'live_fills':live_fills,'live_export_available':live_export_available,
             'broad_market':broad_summary(root,now),'valuation':read_json(root/'valuation.json',65536),
             'fill_observations':read_json(root/'fill_observations.json',1_000_000),
+            'learning':read_json(root/'learning.json',500_000),
             'paper_notifications':read_json(root/'paper_notifications.json',4096)}
     # Timestamp-only report rewrites must not be mistaken for new evidence.
     source['revision']=digest({'datasets':{s:d['id'] for s,d in datasets.items()},'events':events,
