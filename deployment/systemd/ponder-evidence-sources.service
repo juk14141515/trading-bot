@@ -1,5 +1,5 @@
 [Unit]
-Description=Ponder free primary-release evidence validation (no trade access)
+Description=Ponder free newsroom and primary-release evidence collection (no trade access)
 [Service]
 Type=oneshot
 User=ubuntu

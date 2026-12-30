@@ -1,0 +1,8 @@
+[Unit]
+Description=Ponder market-data movers every five minutes
+[Timer]
+OnBootSec=120
+OnUnitInactiveSec=300
+AccuracySec=15
+[Install]
+WantedBy=timers.target

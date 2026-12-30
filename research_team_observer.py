@@ -38,6 +38,31 @@ def fill_observations(inputs,now):
     return report
 
 
+def merge_news(legacy,expanded,now):
+    """Bounded, timestamp-preserving research context; never writes live scores."""
+    def current(stamp):
+        return type(stamp) in (int,float) and 0<=now-stamp<=900
+    use_expanded=current(expanded.get('updated_at'))
+    candidates=list(legacy.get('news',[]))[:100]
+    if use_expanded:candidates+=list(expanded.get('news',[]))[:300]
+    accepted={}
+    from urllib.parse import urlsplit
+    for item in candidates:
+        if not isinstance(item,dict):continue
+        stamp=item.get('datetime');url=item.get('url','')
+        try:
+            link=urlsplit(url)
+            if not (type(stamp) in (int,float) and 0<=now-stamp<=172800 and link.scheme=='https' and link.hostname and not link.username and not link.password):continue
+        except (ValueError,TypeError):continue
+        if url not in accepted:
+            accepted[url]={k:item[k] for k in ('headline','source','url','datetime','topics','evidence_kind') if k in item}
+    rows=sorted(accepted.values(),key=lambda row:row['datetime'],reverse=True)[:60]
+    return {'updated_at':max([v for v in [legacy.get('updated_at'),expanded.get('updated_at') if use_expanded else None] if type(v) in (int,float)],default=0),
+            'news':rows,'status':'current' if rows else 'no_current_headlines',
+            'sources':list(legacy.get('sources',[]))[:10]+list(expanded.get('sources',[]))[:40] if use_expanded else list(legacy.get('sources',[]))[:10],
+            'provider':'existing_news_and_public_newsroom_feeds','expanded_feed_fresh':use_expanded,
+            'coverage_note':'World, technology, politics, conflict and releases. Headline metadata only; no live scoring changes. Topic tags and syndicated reporting are not independent verification.'}
+
 def observe(inputs,output):
     fields={'health.json':('at','hard','level','positions','protected','rows','score','state'),
             'bot_status.json':('trading_state','status_updated_at','why_not_trading'),
@@ -49,6 +74,7 @@ def observe(inputs,output):
     fields['scanner.json']=('updated_at','symbols_attempted','discovered_symbols','candidates_published')
     for name,allowed in fields.items():
         data=read_json(Path(inputs)/name,2_000_000 if name=='calendar.json' else 65536)
+        if name=='news.json':data=merge_news(data,read_json(Path(inputs)/'expanded_news.json',500_000),time.time())
         save(Path(output)/name,{key:data[key] for key in allowed if key in data})
     save(Path(output)/'live_fills.json',fill_observations(inputs,time.time()))
     existing=read_json(Path(inputs)/'account.json',2_000_000)
