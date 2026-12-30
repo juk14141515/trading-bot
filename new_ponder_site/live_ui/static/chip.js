@@ -1,6 +1,6 @@
 (() => {
   const host = document.querySelector('.critical-status');
-  if (!host || location.pathname === '/command/live') return;
+  if (!host || location.pathname === '/command/live' || document.querySelector('[data-ponder-shell]')) return;
   const a = document.createElement('a');
   a.href = '/command/live'; a.className = 'pill'; a.textContent = 'LIVE · checking'; a.style.textDecoration = 'none';
   host.prepend(a);

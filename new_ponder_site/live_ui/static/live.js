@@ -5,7 +5,7 @@
   const cls = v => (+v > 0 ? 'up' : +v < 0 ? 'down' : '');
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
   const empty = (n, t) => `<tr><td class="lv-empty" colspan="${n}">${t}</td></tr>`;
-  let token = null, last = 0, S = null;
+  let token = null, last = 0, S = null, loading = false;
 
   async function getToken() {
     const r = await fetch('/live/api/session', {credentials: 'same-origin'});
@@ -25,7 +25,7 @@
       ? 'Waiting for market open' + (mk0.next_open ? ' (' + new Date(mk0.next_open).toLocaleString([], {weekday: 'short', hour: 'numeric', minute: '2-digit'}) + ')' : '') + '. Running; no entries until then.'
       : (s.action ? 'Last bot action: ' + s.action : '');
     const ex = s.extra, blockers = (s.checks || []).filter(c => !c.ok && c.blocking !== false);
-    $('btn-start').disabled = st !== 'PAUSED' || blockers.length > 0;
+    $('btn-start').disabled = st !== 'PAUSED' || blockers.length > 0 || s.broker_ok !== true;
     $('btn-start').hidden = st === 'RUNNING';
     $('btn-pause').disabled = st === 'PAUSED';
     $('btn-clear').hidden = st !== 'REVIEW_REQUIRED';
@@ -85,14 +85,19 @@
   }
 
   async function load() {
+    if (loading || document.hidden) return;
+    loading = true;
+    const controller = new AbortController(), deadline = setTimeout(() => controller.abort(), 14000);
     try {
-      const r = await fetch('/live/api/status', {credentials: 'same-origin'});
+      const r = await fetch('/live/api/status', {credentials: 'same-origin', signal: controller.signal});
       if (r.status === 401 || r.redirected) { location.href = '/login'; return; }
       if (!r.ok) throw new Error(r.status);
       render(await r.json()); last = Date.now();
     } catch (e) {
+      $('btn-start').disabled = true;
       const b = $('banner'); b.hidden = false; b.textContent = 'Cannot reach the live service. The bot’s broker-side stops still protect open positions; the watchdog restarts the service automatically.';
     }
+    finally { clearTimeout(deadline); loading = false; }
   }
   setInterval(() => { const a = Math.round((Date.now() - last) / 1000); $('fresh').textContent = last ? (a < 20 ? 'Live · updated just now' : 'Stale · updated ' + a + 's ago') : 'Connecting'; $('fresh').style.color = a > 40 ? 'var(--red)' : ''; }, 1000);
 
@@ -121,5 +126,5 @@
   $('c-input').addEventListener('input', e => { $('c-go').disabled = e.target.value !== dlg.dataset.word; });
   dlg.addEventListener('close', () => { if (dlg.returnValue === 'ok' && $('c-input').value === dlg.dataset.word) send(dlg.dataset.act, dlg.dataset.word); dlg.returnValue = ''; });
   $('menu-toggle').addEventListener('click', () => { const o = $('navigation').classList.toggle('open'); $('menu-toggle').setAttribute('aria-expanded', o); });
-  load(); setInterval(load, 8000);
+  load(); setInterval(load, 15000);
 })();

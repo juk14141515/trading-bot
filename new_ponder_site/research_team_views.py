@@ -12,6 +12,9 @@ from ponder_team_brief import brief
 
 
 def register(app, report=Path('/srv/ponder-research-team/latest.json'),audit_root=Path('/srv/ponder-gate-audit')):
+    from new_ponder_site.site_views import register as register_site
+    register_site(app)
+
     @app.get('/command/learning')
     def learning_review_page():
         if session.get('authenticated') is not True:return redirect('/login')
