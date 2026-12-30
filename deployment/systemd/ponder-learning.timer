@@ -1,0 +1,8 @@
+[Unit]
+Description=Refresh Ponder evidence learning every fifteen minutes
+[Timer]
+OnBootSec=180
+OnUnitInactiveSec=900
+AccuracySec=30
+[Install]
+WantedBy=timers.target

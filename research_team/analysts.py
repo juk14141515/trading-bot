@@ -25,7 +25,7 @@ def data_steward(source, now, previous):
     if not broad.get('fresh'):issues.append('Expanded-universe summary unavailable or stale')
     completed=[s.get('date') for s in market.get('sessions',[]) if isinstance(s.get('close'),(int,float)) and s['close']+7200<=now.timestamp()]
     if completed and market.get('daily_asof')!=max(completed):issues.append('Daily data has not reached the latest completed publication session')
-    issues.extend(str(v)[:250] for v in market.get('coverage_gaps',[])[:8])
+    issues.extend(('Historical modeling lacks publication-time earnings, fundamentals, news, options and order-book datasets; current background feeds are separate.' if str(v).startswith('No earnings-event, fundamental, news') else str(v)[:250]) for v in market.get('coverage_gaps',[])[:8])
     generated=source['manifest'].get('built_at')
     try:
         age=(now-datetime.fromisoformat(generated.replace('Z','+00:00'))).total_seconds()
@@ -263,6 +263,7 @@ def qa_tester(source,now,previous):
 def engineering(source, now, previous):
     issues=[]
     for role,record in previous.items():
+        if role=='engineering':continue
         if record.get('status') in ('failed','blocked','needs_review'):
             issues.append({'component':role,'observation':record.get('headline'),'reproduce':'Inspect the linked role result and its source revision.',
                            'proposal':'Repair or reconnect the input, rerun the isolated worker and verify source freshness.',
@@ -283,7 +284,8 @@ def research_lead(source, now, previous):
     return result('completed','Research priorities and next experiments',
                   ['Review data/operational failures first, then frozen experiments on new observations.',
                    'No result grants permission to loosen live risk settings or start trading.'],
-                  {'priorities':priorities,'matured_events':len(source['events']),'engine':'reproducible_analytical_workers','paid_model_calls':0})
+                  {'priorities':priorities,'matured_events':len(source['events']),'engine':'reproducible_analytical_workers','paid_model_calls':0,
+                   'learning_review':{key:source.get('learning',{}).get(key) for key in ('generated_at','revision','actual','opportunities','lessons','cap_exception')}})
 
 
 ROLES={name:globals()[name] for name in ('data_steward','market_analyst','setup_scout','edge_researcher','optimizer','validator','trader_intelligence','bot_observer','financial_planning','portfolio_risk','execution_quality','catalyst_analyst','security_analyst','qa_tester','engineering','research_lead')}

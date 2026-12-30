@@ -1,0 +1,9 @@
+[Unit]
+Description=Ponder completed-session daily replay after the finality buffer
+[Timer]
+# NY closes at 21:00 UTC in winter; the maturity buffer ends at 23:00 UTC.
+# 23:15 UTC also clears the buffer during daylight saving and early closes.
+OnCalendar=*-*-* 23:15:00 UTC
+Unit=ponder-replay@daily.service
+[Install]
+WantedBy=timers.target

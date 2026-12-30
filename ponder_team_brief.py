@@ -49,6 +49,10 @@ def brief(report, now=None):
         role_metrics = role.get('metrics') or {}
         if state == 'completed':
             title, why, action = 'Report ready', role.get('headline', 'Analysis completed'), 'Read the findings and evidence. A completed analysis does not approve a trade or establish profitability.'
+        if identifier=='financial_planning' and state=='needs_review' and role_metrics.get('source')=='existing_account_observer' and role_metrics.get('account_cash') is not None:
+            title='Planning profile still needed'
+            why='Verified account data is available; your horizon, reserve needs and loss capacity are still unknown.'
+            action='Supply your investment horizon, cash reserve needs and loss capacity before using planning conclusions.'
         if identifier == 'execution_quality' and role_metrics.get('matched_closed_trades') == 0:
             why = 'The matched closed-trade export has zero rows. This does not establish that no orders or fills occurred.'
         if state == 'failed':

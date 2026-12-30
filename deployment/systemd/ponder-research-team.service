@@ -26,6 +26,7 @@ BindReadOnlyPaths=-/srv/ponder-valuation/latest.json:/run/ponder-research-team/v
 BindReadOnlyPaths=-/srv/ponder-team-observations/live_fills.json:/run/ponder-research-team/fill_observations.json
 BindReadOnlyPaths=-/srv/ponder-team-observations/paper_notifications.json:/run/ponder-research-team/paper_notifications.json
 BindReadOnlyPaths=-/srv/ponder-team-observations/calendar.json:/run/ponder-research-team/maturity_calendar.json
+BindReadOnlyPaths=-/srv/ponder-learning/latest.json:/run/ponder-research-team/learning.json
 ReadWritePaths=/var/lib/ponder-research-team /srv/ponder-research-team
 ProtectSystem=strict
 ProtectHome=yes
