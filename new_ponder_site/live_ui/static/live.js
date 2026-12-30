@@ -25,7 +25,7 @@
       ? 'Waiting for market open' + (mk0.next_open ? ' (' + new Date(mk0.next_open).toLocaleString([], {weekday: 'short', hour: 'numeric', minute: '2-digit'}) + ')' : '') + '. Running; no entries until then.'
       : (s.action ? 'Last bot action: ' + s.action : '');
     const ex = s.extra, blockers = (s.checks || []).filter(c => !c.ok && c.blocking !== false);
-    $('btn-start').disabled = st !== 'PAUSED' || blockers.length > 0;
+    $('btn-start').disabled = st !== 'PAUSED' || blockers.length > 0 || s.broker_ok !== true;
     $('btn-start').hidden = st === 'RUNNING';
     $('btn-pause').disabled = st === 'PAUSED';
     $('btn-clear').hidden = st !== 'REVIEW_REQUIRED';
@@ -94,6 +94,7 @@
       if (!r.ok) throw new Error(r.status);
       render(await r.json()); last = Date.now();
     } catch (e) {
+      $('btn-start').disabled = true;
       const b = $('banner'); b.hidden = false; b.textContent = 'Cannot reach the live service. The bot’s broker-side stops still protect open positions; the watchdog restarts the service automatically.';
     }
     finally { clearTimeout(deadline); loading = false; }

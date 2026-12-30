@@ -2,3 +2,5 @@
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;scroll-behavior:auto!important}}
 
 .ponder-nav>a{border:0!important;border-bottom:2px solid transparent!important;border-radius:0!important;font-family:inherit!important}.ponder-nav>a[aria-current=page]{border-bottom-color:var(--ponder-accent)!important;background:transparent!important}.team-hero{padding:24px!important}
+
+.app-frame,main{background:var(--ponder-bg)!important}main .lv-metrics{background:transparent!important}main .lv-metrics>div{background:var(--ponder-panel)!important;border:1px solid var(--ponder-line)!important;border-radius:14px!important}
