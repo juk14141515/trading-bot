@@ -135,6 +135,8 @@ def install(app, username, password, directory, password_hash=None, now=time.tim
 
     @app.before_request
     def expire_sessions():
+        from new_ponder_site.performance import public_code_request
+        if public_code_request():return None
         if not session.get('authenticated'):
             return None
         started, seen = session.get('security_login_at'), session.get('security_seen_at')
@@ -160,6 +162,8 @@ def install(app, username, password, directory, password_hash=None, now=time.tim
         response.headers.setdefault('Content-Security-Policy-Report-Only',
             "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
             "connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
+        from new_ponder_site.performance import asset_response
+        asset_response(response)
         return response
 
     hooks = app.after_request_funcs[None]

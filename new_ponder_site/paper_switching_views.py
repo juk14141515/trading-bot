@@ -6,7 +6,7 @@ import re
 from datetime import datetime, timezone
 from pathlib import Path
 
-from flask import Blueprint, jsonify, render_template
+from flask import Blueprint, jsonify, render_template, request
 
 LABELS = {'WAIT': 'WAIT — preserve capital', 'trend_continuation_v1': 'Trend continuation',
           'trend_pullback_v1': 'Trend pullback'}
@@ -86,6 +86,8 @@ def register_paper_switching(app, root):
 
     @app.context_processor
     def switching_context():
+        # Command pages use their own published observations, never this legacy card.
+        if request.path.startswith('/command/') or request.path=='/login':return {}
         return {'paper_switching': build_status(root)}
 
     app.register_blueprint(blueprint)

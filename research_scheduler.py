@@ -29,6 +29,7 @@ import argparse
 import json
 import os
 import subprocess
+import shutil
 import sys
 import time
 from dataclasses import dataclass, asdict
@@ -108,8 +109,19 @@ def file_age_minutes(path: Path) -> Optional[float]:
         return None
 
 
+LOW_PRIORITY_JOBS = {
+    'day_trade_shadow_evaluator','setup_outcome_evaluator','shadow_strategy_researcher',
+    'shadow_evaluator','strategy_simulator','near_miss_outcome_evaluator',
+    'exit_quality_evaluator','research_backfill',
+}
+
 def job_command(job: Job) -> List[str]:
-    return [PYTHON, job.script]
+    command = [PYTHON, job.script]
+    if job.name in LOW_PRIORITY_JOBS:
+        idle_io, nice = shutil.which('ionice'), shutil.which('nice')
+        if idle_io:command = [idle_io, '-c', '3'] + command
+        if nice:command = [nice, '-n', '10'] + command
+    return command
 
 
 def selected_jobs(mode: str, include_backfill: bool = False) -> List[Job]:

@@ -750,6 +750,8 @@ def build_snapshot():
 
 @app.before_request
 def require_login():
+    from new_ponder_site.performance import public_code_request
+    if public_code_request():return None
     if request.endpoint in {"ponder_dot.home", "ponder_dot.enroll", "ponder_conversation.worker_claim", "ponder_conversation.worker_result", "ponder_conversation.phone_turn"}:
         return None
     allowed = (
