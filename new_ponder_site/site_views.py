@@ -63,16 +63,17 @@ def news_view(topic='all',now=None):
 def register(app):
     @app.after_request
     def shared_product_shell(response):
-        if (session.get('authenticated') is True and response.status_code==200
-                and response.mimetype=='text/html' and request.path.startswith('/command/')
-                and not response.is_streamed):
+        if (response.status_code==200 and response.mimetype=='text/html'
+                and request.path.startswith('/command/') and not response.is_streamed
+                and session.get('authenticated') is True):
             raw=response.get_data(as_text=True)
             if '<body' in raw and '</head>' in raw and 'data-ponder-shell' not in raw:
                 raw=raw.replace('</head>','<link rel="stylesheet" href="/static/site_shell.css?v=1"></head>',1)
                 end=raw.index('>',raw.index('<body'))+1
                 raw=raw[:end]+render_template('site_shell.html',shell_engine=engine_status())+raw[end:]
                 raw=raw.replace('</body>','<script src="/static/site_shell.js?v=1" defer></script></body>',1)
-                response.set_data(raw);response.headers['Cache-Control']='private, no-store'
+                from new_ponder_site.performance import version_assets
+                response.set_data(version_assets(raw));response.headers['Cache-Control']='private, no-store'
         return response
     def private(response):response.headers['Cache-Control']='private, no-store';return response
     @app.get('/command/overview')

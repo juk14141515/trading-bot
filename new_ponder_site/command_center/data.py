@@ -61,6 +61,10 @@ def read_record(path):
         return {}
 
 
+class CollectionBusy(RuntimeError):
+    pass
+
+
 class Data:
     def __init__(self, root, archive=None, worker_view=None, sensor_view=None):
         self.root = Path(root)
@@ -68,8 +72,8 @@ class Data:
         self.worker_view = worker_view or (lambda: {'online': False, 'telemetry': {}})
         self.sensor_view = sensor_view or (lambda: {'online': False, 'sample': None})
         self.last = {}
-        self.cache = None
-        self.lock = threading.Lock()
+        self.cache = {}
+        self.locks = {True: threading.Lock(), False: threading.Lock()}
 
     def sources(self):
         result = []
@@ -137,21 +141,30 @@ class Data:
                              'http_status': code if type(code) is int and 100 <= code <= 599 else None,
                              'device_receipt': 'unconfirmed'}}
 
-    def collect(self, period='1M'):
-        with self.lock:
-            if self.cache and self.cache[0] == period and time.monotonic() - self.cache[1] < 15:
-                return self.cache[2]
+    def collect(self, period='1M', include_broker=True):
+        key = (period, include_broker)
+        lock = self.locks[include_broker]
+        if not lock.acquire(blocking=False):
+            raise CollectionBusy('A collection is already in progress')
+        try:
+            cached = self.cache.get(key)
+            if cached and time.monotonic() - cached[0] < 15:
+                return cached[1]
             now = datetime.now(timezone.utc).isoformat()
-            workspace = self.workspace.snapshot(period)
+            workspace = (self.workspace.snapshot(period) if include_broker else
+                         {'mode':'not_requested','connected':False,'collection_skipped':True,'account':{},
+                          'positions_known':False,'positions':[],'orders':[],'sources':[],'observed_at':None,'history':[],
+                          'error':'Open the Paper account to request current broker data.'})
             if workspace.get('connected'):
                 self.last['workspace'] = workspace
-            elif self.last.get('workspace'):
+            elif include_broker and self.last.get('workspace'):
                 previous = self.last['workspace']
                 workspace = dict(previous, connected=False, sources=workspace.get('sources', []),
                                  error='Current broker collection unavailable; account values are last known')
             orders = []
             orders_error = None
             try:
+                if not include_broker:raise ValueError('Broker data not requested on this page')
                 orders = self.workspace.broker('/v2/orders?status=open&limit=500')
                 if not isinstance(orders, list):
                     raise ValueError('Invalid orders')
@@ -159,7 +172,7 @@ class Data:
                 self.last['open_orders'] = {'items': orders, 'observed_at': now}
             except Exception:
                 orders_error = 'Current open orders unavailable'
-                orders = self.last.get('open_orders', {}).get('items', [])
+                orders = self.last.get('open_orders', {}).get('items', []) if include_broker else []
             worker = self.worker_view()
             monitor = self.sensor_view()
             sources = self.sources()
@@ -200,8 +213,10 @@ class Data:
                                    'symbols': decision.get('allowed_symbols', []) if freshness(observed) == 'fresh' and bot['freshness'] == 'fresh' and bot['state'] == 'scanning' else [],
                                    'historical_symbols': decision.get('allowed_symbols', []), 'observed_at': observed, 'freshness': freshness(observed)},
                       'versions': {name: self.file_hash(name) for name in ('bot.py', 'paper_setup_router.py', 'new_ponder_site/command_center/routes.py')}}
-            self.cache = (period, time.monotonic(), result)
+            self.cache[key] = (time.monotonic(), result)
             return result
+        finally:
+            lock.release()
 
     def file_hash(self, name):
         try:

@@ -221,7 +221,7 @@
     else if(id==='processes'){parent.append(el('p',(monitor.online?'Sampled':'Last reported')+' process names and PIDs. CPU seconds are cumulative. Windows may omit GPU process memory.','field-note'));table(parent,id,[['Name',row=>row.name],['PID',row=>row.pid],['CPU seconds',row=>number(row.cpu_seconds)],['RAM MB',row=>number(row.ram_mb)],['GPU MB',row=>number(row.gpu_memory_mb)]],sample.processes||[]);}
     else if(id==='context'){parent.append(el('p','A timestamped, allowlisted system snapshot for your AI assistant. Process details are excluded by default.','subtle'));const actions=el('div',undefined,'action-row');actions.append(button('Copy context',copyContext),link('Download JSON','/api/context?download=1'),link('Download Markdown','/api/context?format=markdown'),link('JSON with process details','/api/context?download=1&include_processes=1'));parent.append(actions,el('pre','Context includes account mode, observations, services, research, compute and command states. No credentials or raw environment data.','context-preview'));}
     else if(id==='preferences'){rows(parent,[['Active layout',preferences.settings.active],['Current device profile',profile()],['Density',currentLayout().density],['Operational refresh',number(currentLayout().interval/1000,' s')],['Sync revision',String(preferences.revision)]]);parent.append(button('Manage layouts',openCustomize),el('p','Desktop, tablet and phone arrangements sync independently under the same login.','field-note'));}
-    else if(id==='connections'){rows(parent,[['Broker environment',workspace.mode||'Unknown'],['Paper broker',workspace.connected?'Connected':'Unavailable'],['Research transport','Restricted outbound SSH'],['Desktop supervisor',worker.online?'Connected':'Offline'],['Hardware monitor',monitor.online?'Connected':'Offline'],['AI context','Authenticated copy / download']]);}
+    else if(id==='connections'){rows(parent,[['Broker environment',workspace.mode||'Unknown'],['Paper broker',workspace.collection_skipped?'Open Paper account to verify':workspace.connected?'Connected':'Unavailable'],['Research transport','Restricted outbound SSH'],['Desktop supervisor',worker.online?'Connected':'Offline'],['Hardware monitor',monitor.online?'Connected':'Offline'],['AI context','Authenticated copy / download']]);}
     else if(id==='about'){parent.append(el('p','Ponder Invest AI','value-large'),el('p','Inspired by Ponder.','subtle'),el('p','A command center for paper trading, research and compute.','subtle'));rows(parent,[['Interface','Command Center v2'],['Workspace modules',String(config.modules.length)],['Brand mark','Simple dog silhouette; custom portrait reserved for a future update']]);}
     if(id==='operations'){const detail=el('details',undefined,'evaluation-details');detail.append(el('summary','Execution and desktop status'),...Array.from(parent.children));parent.replaceChildren();const bot=state.bot||{};rows(parent,[['Bot state',(bot.freshness==='fresh'?'Current · ':'Last reported · ')+text(bot.state)],['Latest reason',text(bot.reason)],['Observed',stamp(bot.observed_at)]]);parent.append(detail);}
     if(id==='research_sources')window.PonderCharts?.sourceCoverage(parent,state.research_sources||[]);
@@ -230,9 +230,9 @@
   }
   function render() {
     const workspace=state.workspace,controls=state.paper_controls;
-    byId('account-mode').textContent=workspace.mode==='paper'?'PAPER ACCOUNT':workspace.mode==='archive'?'ARCHIVE':'ACCOUNT UNVERIFIED';
+    byId('account-mode').textContent=workspace.collection_skipped?'RESEARCH WORKSPACE':workspace.mode==='paper'?'PAPER ACCOUNT':workspace.mode==='archive'?'ARCHIVE':'ACCOUNT UNVERIFIED';
     byId('account-mode').classList.toggle('warning',!workspace.connected);
-    byId('connection-status').textContent=workspace.connected?'● Account connected':'○ Account unavailable';
+    byId('connection-status').textContent=workspace.collection_skipped?'Local reports':workspace.connected?'● Account connected':'○ Account unavailable';
     byId('command-status').textContent='Commands: '+(controls.commands.filter(row=>['requested','acknowledged','executing'].includes(row.status)).length||'none pending');
     byId('updated').textContent='Updated '+new Date(state.collected_at).toLocaleTimeString();
     for(const parent of document.querySelectorAll('[data-content]'))renderPanel(parent.dataset.content,parent);
@@ -241,11 +241,11 @@
   async function refresh() {
     if(busy||document.hidden)return;
     busy=true;clearTimeout(timer);
-    try{state=await api(config.base+'api/state?period='+period);if(!byId('layout-dialog').open){const latest=await api(config.base+'api/layouts');if(latest.revision!==preferences.revision)preferences=latest;}render();}catch(error){byId('connection-status').textContent='○ Update unavailable';note(error.message+' Displayed values are last known.');document.querySelectorAll('[data-content] button').forEach(item=>item.disabled=true);}
+    try{state=await api(config.base+'api/state?period='+period+'&section='+encodeURIComponent(config.section));if(!byId('layout-dialog').open){const latest=await api(config.base+'api/layouts');if(latest.revision!==preferences.revision)preferences=latest;}render();}catch(error){byId('connection-status').textContent='○ Update unavailable';note(error.message+' Displayed values are last known.');document.querySelectorAll('[data-content] button').forEach(item=>item.disabled=true);}
     finally{busy=false;timer=setTimeout(refresh,currentLayout().interval);}
   }
   async function refreshHardware() {
-    if(document.hidden||busy||!state||Date.now()-lastHardwarePoll<9000)return;
+    if(document.hidden||busy||!state||!['overview','compute'].includes(config.section)||Date.now()-lastHardwarePoll<9000)return;
     lastHardwarePoll=Date.now();
     try{const latest=await api('/api/research/pc');state.worker=latest;state.monitor=latest.monitor||{online:false,sample:null};for(const id of ['operations','compute_status','sensors','compute_controls','processes']){const parent=document.querySelector(`[data-content="${id}"]`);if(parent)renderPanel(id,parent);}}
     catch(error){state.monitor={...state.monitor,online:false};for(const id of ['sensors','compute_controls','processes']){const parent=document.querySelector(`[data-content="${id}"]`);if(parent)renderPanel(id,parent);}}

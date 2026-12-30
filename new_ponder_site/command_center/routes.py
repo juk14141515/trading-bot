@@ -6,7 +6,7 @@ from pathlib import Path
 from flask import Blueprint, Response, abort, jsonify, redirect, render_template, request, session, url_for
 
 from paper_commands import Queue
-from .data import Data, read_record
+from .data import Data, read_record, CollectionBusy
 from .modules import LEGACY, MODULES, PANELS
 from .preferences import Preferences
 from .activity import Activity
@@ -64,7 +64,12 @@ def register(app, root, archive=None, worker_view=None, sensor_view=None, comput
         period = request.args.get('period', '1M')
         if period not in ('1D', '1W', '1M', '1A'):
             return jsonify(error='Invalid chart period'), 400
-        current = dict(provider.collect(period))
+        section = request.args.get('section', 'paper')
+        if section not in {module['id'] for module in MODULES}:return jsonify(error='Invalid workspace'),400
+        try:current = dict(provider.collect(period, include_broker=section in ('overview','paper')))
+        except CollectionBusy:
+            response=jsonify(error='Observation refresh already in progress. Try again shortly.');response.status_code=503
+            response.headers['Retry-After']='2';return response
         current['paper_controls'] = controls.state()
         return jsonify(current)
 
@@ -126,7 +131,10 @@ def register(app, root, archive=None, worker_view=None, sensor_view=None, comput
     @app.route('/api/context')
     @protected
     def context():
-        result = provider.context(controls.state(), request.args.get('include_processes') == '1')
+        try:result = provider.context(controls.state(), request.args.get('include_processes') == '1')
+        except CollectionBusy:
+            response=jsonify(error='Observation refresh already in progress. Try again shortly.');response.status_code=503
+            response.headers['Retry-After']='2';return response
         result['bot_activity'] = activity.snapshot()
         if request.args.get('format') == 'markdown':
             text = '# Ponder system context\n\nCollected: ' + result['collected_at'] + '\n\n```json\n' + json.dumps(result, indent=2, ensure_ascii=False) + '\n```\n'
