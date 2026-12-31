@@ -55,6 +55,39 @@ def discovery_symbols(path=DISCOVERY, now=None, maximum=MAX_DISCOVERY):
         return [],dict(status='unavailable_or_stale',coverage={})
 
 
+def research_symbols(asof,path=Path('/srv/ponder-research-nominations/latest.json'),now=None,maximum=4):
+    """Names to re-score, never scores/exits to import or trade approvals."""
+    now=time.time() if now is None else now
+    if not 0<=maximum<=4:raise ValueError('At most four research slots')
+    if not isinstance(asof,str) or not re.fullmatch(r'\d{4}-\d{2}-\d{2}',asof):return []
+    try:
+        if path.is_symlink() or path.stat().st_size>500_000:raise ValueError('Invalid research handoff')
+        value=json.loads(path.read_text())
+        if (value.get('version')!=1 or value.get('execution_enabled') is not False
+                or value.get('policy')!='symbol_nomination_only' or value.get('asof')!=asof
+                or not 0<=now-value['updated_at']<=1800):raise ValueError('Research handoff stale or incompatible')
+        selected=[]
+        for row in value.get('nominations',[])[:12]:
+            symbol=row.get('symbol','')
+            if (not re.fullmatch(r'[A-Z]{1,5}',symbol) or row.get('reference_session')!=asof
+                    or row.get('eligibility')!='recheck_only' or row.get('strategy_deployment_approved') is not False):continue
+            origins=row.get('origins',[])
+            if not origins or not all(isinstance(r,dict) and r.get('eligible_for_scanner_recheck') is True
+                and type(r.get('source_score')) in (int,float) and math.isfinite(r['source_score'])
+                and 80<=r['source_score']<=100 and type(r.get('observed_at')) in (int,float)
+                and 0<=now-r['observed_at']<=172800 and r.get('reference_session')==asof for r in origins[:6]):continue
+            if symbol not in {r['symbol'] for r in selected}:selected.append(dict(row,origins=origins[:6]))
+            if len(selected)>=maximum:break
+        return selected if maximum else []
+    except (OSError,ValueError,KeyError,TypeError):return []
+
+
+def merge_research_discovery(legacy,discovery,nominations,maximum=MAX_DISCOVERY):
+    """Keep legacy symbols and the total download budget unchanged."""
+    names=[r['symbol'] for r in nominations if r['symbol'] not in legacy][:4]
+    return list(dict.fromkeys(names+discovery))[:maximum]
+
+
 def select_candidates(rows, equity='500'):
     """Ten quality leaders + up to ten affordable alternatives, same score order.
 
@@ -214,6 +247,9 @@ def main():
     results = []
     explanations=[]
     added,discovery=discovery_symbols()
+    nominations=research_symbols(discovery.get('asof')) if discovery.get('status')=='current' else []
+    added=merge_research_discovery(SYMBOLS,added,nominations)
+    nomination_by_symbol={r['symbol']:r for r in nominations}
     universe=list(dict.fromkeys(SYMBOLS+added))
 
     print("Ponder Market Scanner v2")
@@ -224,6 +260,9 @@ def main():
             print(f"Scanning {symbol}...")
             result = score_symbol(symbol,explanations,asof=discovery.get('asof'))
             if result:
+                if symbol in nomination_by_symbol:
+                    result['research_nomination']=nomination_by_symbol[symbol]
+                    result['decision_reason']+='; paper/shadow nomination independently re-scored; source scores do not boost this score'
                 results.append(result)
         except Exception as e:
             print(f"ERROR {symbol}: {type(e).__name__}")
@@ -252,6 +291,7 @@ def main():
                                  score=row['final_score'],entry_score=row['entry_score'],reason=row['decision_reason']))
     report=dict(updated_at=time.time(),legacy_symbols=len(SYMBOLS),discovered_symbols=len(added),symbols_attempted=len(universe),
                 candidates_published=len(selected),discovery=discovery,decisions=explanations,
+                research_nominations=nominations,research_influence='Symbol discovery only; independent existing scores and every live gate still apply',
                 live_price_floor_unchanged=MIN_PRICE,live_volume_floor_unchanged=MIN_AVG_VOLUME,
                 research_only_below_price_floor=True,valuation_and_news_scores='Research evidence; not newly weighted into live entry rules')
     target=Path('static/research/scanner_run_latest.json');target.parent.mkdir(parents=True,exist_ok=True)

@@ -39,6 +39,12 @@ def context():
                 'completed_sample':audit.get('comparisons',{}).get('completed_fixed_original_boundary'),
                 'live_settings_changed':False}
         except (OSError,ValueError,TypeError,AttributeError):pass
+        from research_review_bin import read as review_read
+        review=review_read(Path('/srv/ponder-review-bin/latest.json'),4_000_000)
+        result['review_bin']={'counts':review.get('counts',{}),'fresh':0<=time.time()-review.get('collected_at',0)<=180,
+            'items':[{k:item.get(k) for k in ('id','title','priority','condition','assignee','next_step')}
+                     for item in review.get('items',[]) if item.get('condition')!='cleared'][:8],
+            'execution_enabled':False,'assistant_assignments_start_only_when_requested':True}
         return result
     except (OSError,ValueError,KeyError):return {'fresh':False,'headline':'Current Ponder reports unavailable'}
 

@@ -1,0 +1,26 @@
+[Unit]
+Description=Paper and shadow symbol flags for independent scanner re-evaluation
+[Service]
+Type=oneshot
+User=ubuntu
+WorkingDirectory=/opt/ponder-research-nominations
+ExecStart=/usr/bin/python3 -I -B /opt/ponder-research-nominations/research_nomination.py
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateNetwork=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX
+CapabilityBoundingSet=
+InaccessiblePaths=-/home/ubuntu/.ponder-live -/home/ubuntu/.ssh -/home/ubuntu/.aws -/home/ubuntu/trading-bot/.env -/home/ubuntu/ponder-live/data/web.env -/home/ubuntu/ponder-live/data/proxy.secret -/etc/ponder-transition
+ReadWritePaths=/srv/ponder-research-nominations
+UMask=0077
+MemoryMax=96M
+CPUQuota=5%
+CPUWeight=10
+IOWeight=10
+Nice=15
+IOSchedulingClass=idle
+TasksMax=4
+TimeoutStartSec=90

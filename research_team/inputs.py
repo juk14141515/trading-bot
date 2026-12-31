@@ -164,6 +164,7 @@ def load(root, now):
             'fill_observations':read_json(root/'fill_observations.json',1_000_000),
             'learning':read_json(root/'learning.json',500_000),
             'expansion':expansion_summary(root,now),
+            'research_nominations':read_json(root/'research_nominations.json',500_000),
             'paper_notifications':read_json(root/'paper_notifications.json',4096)}
     # Timestamp-only report rewrites must not be mistaken for new evidence.
     source['revision']=digest({'datasets':{s:d['id'] for s,d in datasets.items()},'events':events,

@@ -1,0 +1,8 @@
+[Unit]
+Description=Refresh the central Ponder review bin including nights and weekends
+[Timer]
+OnBootSec=180
+OnUnitActiveSec=120
+AccuracySec=15
+[Install]
+WantedBy=timers.target
