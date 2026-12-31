@@ -1,3 +1,4 @@
+import hashlib
 import argparse
 import json
 import os
@@ -18,12 +19,35 @@ def save(path,payload):
     temporary.chmod(0o644);temporary.replace(path)
 
 
+def compatible_method(config,version):
+    """Context-only adapters may retain known frozen methods, never numerical edits."""
+    compat=config.get('context_only_compatibility',{});expected=compat.get('analysis_sha256',{})
+    if set(expected)!={'analysts.py','statistics.py'}:return version
+    folder=Path(__file__).parent
+    if any(hashlib.sha256((folder/name).read_bytes()).hexdigest()!=sha for name,sha in expected.items()):return version
+    return compat.get('method_version') or version
+
+
+def attach_expansion(payload,source,role):
+    expansion=source.get('expansion',{'available':False})
+    payload['expanded_research']={k:v for k,v in expansion.items() if k not in ('examples','role_fields')}
+    payload['expanded_research']['role_fields']=expansion.get('role_fields',{}).get(role,[])
+    if expansion.get('available'):
+        findings=[f for f in payload.get('findings',[]) if not str(f).startswith('Expanded research:')]
+        findings.append('Expanded research: '+str(expansion.get('variant_count','unknown'))+' frozen variants across '+str(expansion.get('family_count','unknown'))+' families, including shadow; new outcomes remain separate from legacy samples.')
+        payload['findings']=findings
+    # Every role can inspect the same bounded, attributed symbol contexts.
+    payload['expanded_research']['examples']=expansion.get('examples',[])[:2]
+    payload.setdefault('metrics',{})['expanded_research']={k:expansion.get(k) for k in ('available','fresh','family_count','variant_count','coverage','news_observed_at','trading_observed_at')}
+
+
 def tick(inputs,state,publish,config=None,now=None,local_model=None):
     now=now or datetime.now(timezone.utc);epoch=now.timestamp()
     config=config or read_json(Path(__file__).with_name('config.json'))
     roles=config['roles'];source=load(inputs,now);queue=Queue(Path(state)/'team.sqlite3')
     version=digest({p.name:p.read_text() for p in Path(__file__).parent.glob('*.py')})
     execution_version=digest({'code':version,'local_model':local_model})
+    method_version=compatible_method(config,version)
     try:
         queue.schedule(roles,epoch,execution_version)
         def publish_status(current=None):
@@ -31,6 +55,8 @@ def tick(inputs,state,publish,config=None,now=None,local_model=None):
             roster=[]
             for spec in roles:
                 record=records.get(spec['id'],{})
+                if record:
+                    record=dict(record);attach_expansion(record,source,spec['id'])
                 roster.append({**spec,**record,'next_due_at':(int(epoch//spec['cadence'])+1)*spec['cadence'],
                                'state':'running' if spec['id']==current else 'waiting' if not record else record.get('status')})
             payload={'version':1,'generated_at':datetime.now(timezone.utc).isoformat(),'last_tick':epoch,
@@ -58,7 +84,7 @@ def tick(inputs,state,publish,config=None,now=None,local_model=None):
                     payload.update(analysis_at=now.isoformat(),checked_at=now.isoformat(),cached=False,
                                    revision=source['revision'],cache_key=cache_key)
                 for hypothesis in payload.get('hypotheses',[]):
-                    hypothesis.setdefault('method_version',version)
+                    hypothesis.setdefault('method_version',method_version)
                     hypothesis.setdefault('data_assumptions',source['manifest'].get('assumptions',{}))
             except Exception as error:
                 # Do not publish exception strings, source paths or configuration values.
@@ -72,6 +98,7 @@ def tick(inputs,state,publish,config=None,now=None,local_model=None):
                     payload.setdefault('metrics',{})['local_advisory']=advise(local_model,mission,payload.get('metrics',{}))
                 except Exception as error:
                     payload.setdefault('metrics',{})['local_advisory']={'status':'unavailable','error':type(error).__name__,'advisory_only':True}
+            attach_expansion(payload,source,role)
             payload['code_version']=execution_version
             queue.finish(task,payload,time.time())
             queue.event(time.time(),role,'cached' if payload.get('cached') else payload['status'],payload['headline'])

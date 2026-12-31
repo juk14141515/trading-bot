@@ -1,0 +1,8 @@
+[Unit]
+Description=Bounded scheduled bounded get-only minute bars for research, never orders
+[Timer]
+OnBootSec=180
+OnUnitActiveSec=300
+AccuracySec=20
+[Install]
+WantedBy=timers.target

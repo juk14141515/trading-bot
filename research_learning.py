@@ -266,6 +266,9 @@ def run(root=ROOT,home=HOME,watch=review.WATCH,store=None,state=Path('/var/lib/p
             result['position_review']['observed_at']=holding_now
             result['evidence_sources']=safe_read(Path('/srv/ponder-evidence-sources/latest.json'),500_000)
             result['component_learning']=component_contracts()
+            expansion=safe_read(Path('/srv/ponder-strategy-expansion/latest.json'),500_000)
+            result['strategy_expansion']={k:v for k,v in expansion.items() if k not in ('examples','catalog','role_fields')}
+            result['strategy_expansion']['fresh']=0<=holding_now-expansion.get('updated_at',0)<=1800
             try:result['historical_setup_audit']=analyse(home,root,now)
             except (OSError,ValueError,KeyError,TypeError):result['historical_setup_audit']={'status':'unavailable','deployment_approved':False}
             from strategy_followup import review as strategy_review

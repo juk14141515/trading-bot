@@ -75,6 +75,16 @@ def broad_summary(root,now):
             'coverage':coverage,'tops':tops,'scope':'Rotating supported US listings; partial coverage is not market-wide breadth'}
 
 
+def expansion_summary(root,now):
+    value=read_json(root/'expansion.json',500_000)
+    if value.get('version')!=1 or value.get('execution_enabled') is not False:return {'available':False,'reason':'Expanded research report unavailable'}
+    stamp=numeric(value.get('updated_at'))
+    fresh=stamp is not None and 0<=now.timestamp()-stamp<=1800
+    fields=('updated_at','family_count','variant_count','coverage','families','common_fields','role_fields','news_observed_at',
+            'trading_observed_at','examples','baseline_comparison','limitations','execution_enabled','automatic_promotion')
+    return dict({key:value.get(key) for key in fields},available=True,fresh=fresh)
+
+
 def load(root, now):
     root=Path(root)
     market=read_json(root/'market/manifest.json')
@@ -153,6 +163,7 @@ def load(root, now):
             'broad_market':broad_summary(root,now),'valuation':read_json(root/'valuation.json',65536),
             'fill_observations':read_json(root/'fill_observations.json',1_000_000),
             'learning':read_json(root/'learning.json',500_000),
+            'expansion':expansion_summary(root,now),
             'paper_notifications':read_json(root/'paper_notifications.json',4096)}
     # Timestamp-only report rewrites must not be mistaken for new evidence.
     source['revision']=digest({'datasets':{s:d['id'] for s,d in datasets.items()},'events':events,

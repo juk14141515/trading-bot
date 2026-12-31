@@ -101,6 +101,11 @@
       el('review-extremes').textContent=`Observed last-${selected.trend.extreme_window_sessions}-bar low ${money(selected.trend.observed_support20)} / high ${money(selected.trend.observed_resistance20)}. Historical fitted lines and observed extremes are not guaranteed future support, resistance or price targets.`;
       chart();observations(selected.observations);
       note('review-rationale',selected.trend.note);
+      const expanded=selected.expanded_research;
+      if(expanded?.observed_at){
+        note('review-rationale',`Expanded research context observed ${date(expanded.observed_at)} · ${pretty(expanded.price_band)} · recorded regime ${expanded.market_regime?.label??'unknown'}. This current context is separate from the original trade rationale.`);
+        if(expanded.data_gaps?.length)note('review-rationale',`Research inputs needing attention: ${expanded.data_gaps.map(pretty).join('; ')}.`);
+      }
       if(selected.actual.status!=='available')note('review-rationale','The live fill ledger is unavailable; buy/sell markers are withheld.');
       else if(!selected.actual.fills.length)note('review-rationale','No recorded live fills for this symbol. No synthetic buy or sell markers are drawn.');
       for(const fill of selected.actual.fills.slice(-12)){
