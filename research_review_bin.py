@@ -32,12 +32,16 @@ def issue(key,title,priority,evidence,next_step,link,kind='operational'):
             'next_step':str(next_step)[:600],'link':link,'kind':kind}
 
 def collect(now,paths=None):
-    defaults={'engine':Path('/srv/ponder-team-observations/health.json'),'control':Path('/home/ubuntu/ponder-live/data/control.json'),
+    defaults={'broad_market':Path('/srv/ponder-market-watch/latest.json'),'engine':Path('/srv/ponder-team-observations/health.json'),'control':Path('/home/ubuntu/ponder-live/data/control.json'),
       'team':Path('/srv/ponder-research-team/latest.json'),'news':Path('/srv/ponder-evidence-sources/latest.json'),
       'learning':Path('/srv/ponder-learning/latest.json'),'expansion':Path('/srv/ponder-strategy-expansion/latest.json'),
       'nominations':Path('/srv/ponder-research-nominations/latest.json'),'security':Path('/srv/ponder-team-observations/security.json')}
     paths=defaults if paths is None else paths;values={k:read(p) for k,p in paths.items()};sources={}
     def source(name,stamp,ttl,rows,valid=True,complete=True):sources[name]={'fresh':fresh(stamp,now,ttl) and valid,'observed_at':epoch(stamp),'items':rows,'complete':complete}
+    broad=values.get('broad_market',{});rows=[]
+    if broad.get('coverage',{}).get('summary_index_pending',0):rows.append(issue('summary_index','Broad-market summary index is incomplete',3,
+      str(broad['coverage']['summary_index_pending'])+' cached histories still need indexing.','Let the bounded index refresh finish; partial ranking coverage must stay explicit.','/command/watch','data'))
+    source('broad_market',broad.get('updated_at'),900,rows,valid=broad.get('version')==1 and isinstance(broad.get('coverage'),dict))
     h=values.get('engine',{});c=values.get('control',{});rows=[]
     if h.get('state')=='REVIEW_REQUIRED' or c.get('state')=='REVIEW_REQUIRED':rows.append(issue('review_hold','Live engine requires review',0,c.get('reason') or 'Existing live review hold is active.','Verify current broker protection and original incident; use live controls only after the underlying cause is fixed.','/command/live'))
     if h.get('protected') is False:rows.append(issue('protection','Live position protection needs verification',0,'The latest engine report does not confirm protection.','Inspect the broker-backed live protection checks immediately. Reviewing this item does not alter orders.','/command/live'))
@@ -95,9 +99,9 @@ def collect(now,paths=None):
         if value is not True:rows.append(issue(key,'Security verification: '+key.replace('_',' '),1,str(value),
           'Compare the current policy with the known baseline; preserve access and investigate before changes.','/command/security','security'))
     source('security',security.get('checked_at'),7200,rows,valid=bool(security.get('checks')))
-    stale=[issue(name,'Source needs refresh: '+name,1 if name=='engine' else 2,
+    stale=[issue(name,'Source needs refresh: '+name,1 if name in ('engine','broad_market') else 2,
                  'Current source evidence is missing, stale or future-dated. Prior issues remain unresolved until fresh evidence arrives.',
-                 'Refresh or inspect the original publisher; absence of a warning is not proof of a fix.','/command/live' if name=='engine' else '/command/learning','data')
+                 'Refresh or inspect the original publisher; absence of a warning is not proof of a fix.','/command/live' if name=='engine' else '/command/watch' if name=='broad_market' else '/command/learning','data')
            for name,value in sources.items() if not value['fresh']]
     sources['source_freshness']={'fresh':True,'observed_at':now,'items':stale};return sources
 
