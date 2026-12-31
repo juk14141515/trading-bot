@@ -64,6 +64,14 @@ class ReviewBinTests(unittest.TestCase):
         by_key={i['key']:i for i in self.db.report(1100)['items']}
         self.assertEqual(by_key['paper:AAA']['condition'],'unknown');self.assertEqual(by_key['shadow:BBB']['condition'],'cleared')
 
+    def test_broad_collector_stale_warning_enters_bin_and_fresh_report_clears_it(self):
+        path=self.root/'broad.json';path.write_text(json.dumps({'version':1,'updated_at':self.now-1000,'coverage':{'seen':13000}}))
+        self.db.ingest(r.collect(self.now,{'broad_market':path}),self.now)
+        item=next(i for i in self.db.report(self.now)['items'] if i['key']=='broad_market');self.assertEqual(item['condition'],'active')
+        path.write_text(json.dumps({'version':1,'updated_at':self.now,'coverage':{'seen':13000}}))
+        self.db.ingest(r.collect(self.now,{'broad_market':path}),self.now)
+        item=next(i for i in self.db.report(self.now)['items'] if i['key']=='broad_market');self.assertEqual(item['condition'],'cleared')
+
     def test_owner_auth_csrf_and_no_live_action_route(self):
         from flask import Flask
         from new_ponder_site.review_bin_views import register,ORIGIN

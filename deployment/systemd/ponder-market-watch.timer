@@ -1,8 +1,8 @@
 [Unit]
-Description=Refresh next bounded broad-market historical batch every minute
+Description=Refresh next bounded broad-market batch one minute after completion
 [Timer]
 OnBootSec=90
-OnUnitActiveSec=60
+OnUnitInactiveSec=60
 AccuracySec=10
 [Install]
 WantedBy=timers.target

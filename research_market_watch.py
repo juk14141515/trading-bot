@@ -10,6 +10,8 @@ import json
 import math
 import os
 import re
+import sqlite3
+import stat
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -31,6 +33,69 @@ def write(path, value):
     temporary=path.with_suffix('.tmp')
     temporary.write_text(json.dumps(value,allow_nan=False,separators=(',',':')))
     temporary.chmod(0o644);temporary.replace(path)
+
+
+class SummaryIndex:
+    """Compact projections of unchanged raw files, not a second scoring model.
+
+    Device/inode/mtime/size fingerprints invalidate atomic cache replacements.
+    Raw observations and price dates are never refreshed by indexing them.
+    """
+    def __init__(self,path):
+        path=Path(path)
+        if path.is_symlink():raise ValueError('Summary index symlink rejected')
+        self.db=sqlite3.connect(path,timeout=3)
+        self.db.execute('CREATE TABLE IF NOT EXISTS summaries(symbol TEXT PRIMARY KEY,device INTEGER,inode INTEGER,modified INTEGER,size INTEGER,payload TEXT)')
+        self.db.commit()
+    def __enter__(self):return self
+    def __exit__(self,*args):self.db.close()
+    @staticmethod
+    def fingerprint(path):
+        try:
+            value=path.stat(follow_symlinks=False)
+            return (value.st_dev,value.st_ino,value.st_mtime_ns,value.st_size) if stat.S_ISREG(value.st_mode) else None
+        except OSError:return None
+    def sync(self,symbol,path):
+        before=self.fingerprint(path)
+        if before is None:return None
+        try:
+            if before[-1]>2_000_000:raise ValueError('Oversized historical cache')
+            with path.open('rb') as handle:raw=handle.read(2_000_001)
+            if len(raw)>2_000_000:raise ValueError('Oversized historical cache')
+            full=json.loads(raw)
+            if not isinstance(full,dict):raise ValueError('Invalid historical report')
+            value={k:v for k,v in full.items() if k not in ('graph','ohlcv')}
+            if value.get('symbol')!=symbol:raise ValueError('Historical identity mismatch')
+            if value.get('status')=='scored':
+                if (not isinstance(value.get('scores'),dict) or not {'short','medium','long'}<=set(value['scores'])
+                        or type(value.get('price')) not in (int,float) or not math.isfinite(value['price']) or value['price']<=0):raise ValueError('Invalid scored report')
+                if any(value['scores'].get(h) is not None and (type(value['scores'][h]) not in (int,float) or not math.isfinite(value['scores'][h])) for h in ('short','medium','long')):raise ValueError('Invalid horizon scores')
+            payload=json.dumps(value,allow_nan=False,separators=(',',':'))
+        except (OSError,ValueError,TypeError):
+            value={'symbol':symbol,'analysis_version':2,'status':'invalid_history','summary_source_invalid':True};payload=json.dumps(value)
+        if before!=self.fingerprint(path):return None
+        self.db.execute('INSERT OR REPLACE INTO summaries VALUES(?,?,?,?,?,?)',(symbol,*before,payload));return value
+    def summaries(self,universe,store,asof,now,maximum_sync=500):
+        rows={r[0]:r for r in self.db.execute('SELECT * FROM summaries')};reports=[];counts={};fresh=0;seen=0;pending=0;loaded=0
+        for symbol in universe:
+            path=store/'symbols'/(symbol+'.json');fingerprint=self.fingerprint(path)
+            if fingerprint is None:continue
+            seen+=1;record=rows.get(symbol);value=None
+            if record and tuple(record[1:5])==fingerprint:
+                try:value=json.loads(record[5])
+                except (ValueError,TypeError):pass
+            if value is None and loaded<maximum_sync:value=self.sync(symbol,path);loaded+=1
+            if value is None:pending+=1;continue
+            status=value.get('status','invalid_history')
+            if value.get('analysis_version')!=2:status='previous_analysis_version'
+            counts[status]=counts.get(status,0)+1
+            fetched=value.get('fetched_at')
+            if (value.get('analysis_version')==2 and value.get('asof')==asof and type(fetched) in (int,float)
+                    and math.isfinite(fetched) and 0<=now-fetched<=172800):
+                fresh+=1
+                if status=='scored':reports.append(value)
+        self.db.commit()
+        return reports,counts,fresh,seen,{'pending':pending,'full_history_files_read':loaded,'compact_records':len(rows),'sync_limit':maximum_sync}
 
 
 class Data:
@@ -137,6 +202,7 @@ def analyze(symbol, rows, asof, benchmark=None, session_dates=None):
 
 
 def refresh(api, store=STORE, now=None, batch_size=100):
+    live_clock=now is None
     now=time.time() if now is None else now
     if not 1<=batch_size<=100:raise ValueError('Batch must be 1..100 symbols')
     store.mkdir(parents=True,exist_ok=True);(store/'symbols').mkdir(exist_ok=True)
@@ -188,27 +254,18 @@ def refresh(api, store=STORE, now=None, batch_size=100):
         write(store/'symbols'/(symbol+'.json'),report)
     state['cursor']=(cursor+len(chosen))%len(universe)
     write(state_path,state)
-    reports=[];counts={};fresh=0
-    for symbol in universe:
-        path=store/'symbols'/(symbol+'.json')
-        if not path.exists():continue
-        report=json.loads(path.read_text());status=report.get('status','invalid_history')
-        if report.get('analysis_version')!=2:status='previous_analysis_version'
-        counts[status]=counts.get(status,0)+1
-        if report.get('analysis_version')==2 and report.get('asof')==asof and 0<=now-report['fetched_at']<=172800:
-            fresh+=1
-            if status=='scored':
-                report.pop('graph',None);report.pop('ohlcv',None)
-                reports.append(report)
+    with SummaryIndex(store/'summary-index.sqlite3') as index:
+        reports,counts,fresh,seen,index_status=index.summaries(universe,store,asof,now)
     tops={h:sorted((r for r in reports if r['scores'][h] is not None),key=lambda r:(-r['scores'][h],r['symbol']))[:30] for h in ('short','medium','long')}
     # Large graphs stay in authenticated per-symbol reports; summary stays small.
     tops={h:[{k:v for k,v in row.items() if k not in {'graph','ohlcv'}} for row in rows] for h,rows in tops.items()}
     price_bands={str(cap):{h:[{k:v for k,v in row.items() if k not in {'graph','ohlcv'}} for row in
                     sorted((r for r in reports if r['price']<cap and r['scores'][h] is not None),key=lambda r:(-r['scores'][h],r['symbol']))[:10]]
                     for h in ('short','medium','long')} for cap in (5,10,20,200)}
-    output=dict(version=1,analysis_version=2,updated_at=now,asof=asof,execution_enabled=False,
-                coverage=dict(eligible_listed_us_symbols=len(universe),seen=sum(counts.values()),fresh=fresh,
-                              scored_current=len(reports),unscanned=len(universe)-sum(counts.values()),
+    output=dict(version=1,analysis_version=2,updated_at=time.time() if live_clock else now,analysis_started_at=now,asof=asof,execution_enabled=False,
+                summary_index=index_status,
+                coverage=dict(eligible_listed_us_symbols=len(universe),seen=seen,fresh=fresh,
+                              scored_current=len(reports),unscanned=len(universe)-seen,summary_index_pending=index_status['pending'],
                               status_counts=counts,cursor=state['cursor'],batch_size=len(chosen),active_shortlist_refreshed=len(active)),
                 scope='Supported active tradable US exchange-listed stocks and ETFs, not every global stock or OTC security.',
                 coverage_note='Rolling batches; rankings are provisional until coverage is complete. Symbols with missing history remain visible.',
