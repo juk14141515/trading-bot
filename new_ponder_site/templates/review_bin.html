@@ -1,0 +1,20 @@
+<section id="review-bin" aria-labelledby="review-bin-title">
+<h2 id="review-bin-title">Review bin</h2>
+{% set bin=learning.get('review_bin',{}) %}{% set counts=bin.get('counts',{}) %}
+<p>{{ 'Current collection' if bin.get('fresh') else 'Collection needs refresh' }} · {{ counts.get('open','unknown') }} open · {{ counts.get('critical',0) }} critical · {{ counts.get('assistant_queue',0) }} queued for assistant review · {{ counts.get('snoozed',0) }} snoozed.</p>
+<p>One place for live safety holds, research gaps, feed failures, security checks and opportunity flags. Marking reviewed or snoozed changes this bin only. Fresh source evidence is required to close an issue.</p>
+<p class="site-muted">To delegate, mark items “Assistant review,” then ask your assistant to “work through the review bin.” This queues the work; it does not start an unattended repair agent.</p>
+<label for="review-bin-filter">Show</label><select id="review-bin-filter"><option value="open">Open items</option><option value="assistant">Assistant queue</option><option value="critical">Critical</option><option value="snoozed">Snoozed</option><option value="closed">Source cleared</option><option value="all">Everything</option></select>
+<p id="review-bin-message" role="status"></p>
+{% for item in bin.get('items',[]) %}<article class="review-bin-item" data-id="{{ item.id }}" data-condition="{{ item.condition }}" data-assignee="{{ item.assignee }}" data-snoozed="{{ 'true' if item.snoozed else 'false' }}" data-priority="{{ item.priority }}"{% if item.condition=='cleared' or item.snoozed %} hidden{% endif %}>
+<h3>{{ ['Critical','High','Review','Research / waiting'][item.priority] }} · {{ item.title }}</h3>
+<p>{{ item.evidence }}</p><p><strong>Next step:</strong> {{ item.next_step }}</p>
+<p class="site-muted">{{ item.condition|replace('_',' ') }} · {{ item.workflow|replace('_',' ') }} · assigned to {{ item.assignee }} · source {{ item.source }}. <a href="{{ item.link }}">Open evidence</a></p>
+<details><summary>Review history &amp; actions</summary>
+{% for event in item.history %}<p>{{ event.actor }} · {{ event.action|replace('_',' ') }}{% if event.note %}: {{ event.note }}{% endif %}</p>{% endfor %}
+{% if item.condition!='cleared' %}<label>Optional review note<textarea class="review-bin-note" rows="2" maxlength="1000" placeholder="What you checked or want investigated"></textarea></label>
+<div class="review-bin-actions"><button type="button" data-review-action="seen">Reviewed</button><button type="button" data-review-action="request_assistant">Assistant review</button><button type="button" data-review-action="self_review">Review myself</button><button type="button" data-review-action="needs_fix">Needs a fix</button><button type="button" data-review-action="recheck">Recheck source</button><button type="button" data-review-action="snooze">Snooze 4 hours</button></div>{% endif %}</details></article>
+{% else %}<p>Review collection is pending. Missing reports do not establish that everything is healthy.</p>{% endfor %}
+{% set paging=bin.get('pagination',{}) %}{% if paging.get('previous_offset') is not none or paging.get('next_offset') is not none %}<p>Showing up to 300 items on this page; filters apply to this page. {% if paging.get('previous_offset') is not none %}<a href="/command/learning?review_offset={{ paging.previous_offset }}#review-bin">Earlier items</a>{% endif %} {% if paging.get('next_offset') is not none %}<a href="/command/learning?review_offset={{ paging.next_offset }}#review-bin">More items</a>{% endif %}</p>{% endif %}
+</section>
+<meta name="review-bin-csrf" content="{{ review_bin_csrf }}"><script src="/static/review_bin.js" defer></script>

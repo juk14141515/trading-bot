@@ -31,6 +31,9 @@ def compatible_method(config,version):
 def attach_expansion(payload,source,role):
     expansion=source.get('expansion',{'available':False})
     payload['expanded_research']={k:v for k,v in expansion.items() if k not in ('examples','role_fields')}
+    nominations=source.get('research_nominations',{})
+    payload['research_nominations']={k:nominations.get(k) for k in ('updated_at','asof','status','flag_count','candidate_count','scanner_slots','rules')}
+    payload['research_nominations']['flags']=nominations.get('flags',[])[:8]
     payload['expanded_research']['role_fields']=expansion.get('role_fields',{}).get(role,[])
     if expansion.get('available'):
         findings=[f for f in payload.get('findings',[]) if not str(f).startswith('Expanded research:')]

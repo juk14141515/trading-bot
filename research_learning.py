@@ -266,6 +266,9 @@ def run(root=ROOT,home=HOME,watch=review.WATCH,store=None,state=Path('/var/lib/p
             result['position_review']['observed_at']=holding_now
             result['evidence_sources']=safe_read(Path('/srv/ponder-evidence-sources/latest.json'),500_000)
             result['component_learning']=component_contracts()
+            nominations=safe_read(Path('/srv/ponder-research-nominations/latest.json'),500_000)
+            result['research_nominations']=nominations
+            result['research_nominations']['fresh']=0<=holding_now-nominations.get('updated_at',0)<=1800
             expansion=safe_read(Path('/srv/ponder-strategy-expansion/latest.json'),500_000)
             result['strategy_expansion']={k:v for k,v in expansion.items() if k not in ('examples','catalog','role_fields')}
             result['strategy_expansion']['fresh']=0<=holding_now-expansion.get('updated_at',0)<=1800

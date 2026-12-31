@@ -1,4 +1,5 @@
 """Authenticated, read-only visibility into the independent research team."""
+import secrets
 import json
 import hashlib
 import io
@@ -14,6 +15,8 @@ from ponder_team_brief import brief
 def register(app, report=Path('/srv/ponder-research-team/latest.json'),audit_root=Path('/srv/ponder-gate-audit')):
     from new_ponder_site.site_views import register as register_site
     register_site(app)
+    from new_ponder_site.review_bin_views import register as register_review_bin
+    register_review_bin(app)
 
     @app.get('/command/learning')
     def learning_review_page():
@@ -26,7 +29,17 @@ def register(app, report=Path('/srv/ponder-research-team/latest.json'),audit_roo
             value['expanded_rankings']=read_json(Path('/srv/ponder-strategy-expansion/rankings.json'),2_000_000)
             value['generated_label']=time.strftime('%Y-%m-%d %H:%M UTC',time.gmtime(value['generated_at']))
         except (OSError,ValueError,TypeError):pass
-        return render_template('learning_review.html',learning=value)
+        from research_review_bin import read as review_read
+        value['review_bin']=review_read(Path('/srv/ponder-review-bin/latest.json'),4_000_000)
+        offset=request.args.get('review_offset','0')
+        if offset!='0':
+            if not offset.isdecimal() or int(offset)>1000000:return jsonify(error='Invalid review page'),400
+            from research_review_bin import Bin
+            db=Bin(Path('/var/lib/ponder-review-bin/review.sqlite3'))
+            try:value['review_bin']=db.report(time.time(),int(offset))
+            finally:db.close()
+        session.setdefault('review_bin_csrf',secrets.token_urlsafe(24))
+        return render_template('learning_review.html',learning=value,review_bin_csrf=session['review_bin_csrf'])
 
     @app.get('/api/research/learning')
     def learning_review_status():
@@ -172,6 +185,8 @@ def register(app, report=Path('/srv/ponder-research-team/latest.json'),audit_roo
                       (Path('/srv/ponder-valuation/latest.json'),'valuation.json'),
                       (Path('/srv/ponder-learning/latest.json'),'learning.json'),
                       (Path('/srv/ponder-strategy-expansion/latest.json'),'expansion.json'),
+                      (Path('/srv/ponder-research-nominations/latest.json'),'research_nominations.json'),
+                      (Path('/srv/ponder-review-bin/latest.json'),'review_bin.json'),
                       (Path('/srv/ponder-team-observations/live_fills.json'),'fill_observations.json'),
                       (Path('/srv/ponder-team-observations/paper_notifications.json'),'paper_notifications.json'),
                       (Path('/home/ubuntu/trading-bot/top_10_candidates_v2.json'),'candidates.json')])
