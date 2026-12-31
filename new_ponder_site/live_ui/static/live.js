@@ -62,11 +62,15 @@
       return `<div class="lv-row"><div><b>${esc(r.name)}</b><div class="lv-mini"><i style="width:${Math.round(r.score * 100)}%;background:${c}"></i></div></div><div class="subtle">${esc(r.detail)}</div></div>`;
     }).join('');
 
-    $('checks').innerHTML = (s.checks || []).map(c => `<div class="lv-row"><div class="${c.ok ? 'lv-pass' : 'lv-fail'}">${c.ok ? 'PASS' : 'FAIL'} · ${esc(c.name)}</div><div class="subtle">${esc(c.detail)}</div></div>`).join('') || '<p class="subtle">No checks available.</p>';
+    $('checks').innerHTML = (s.checks || []).map(c => {
+      const waiting = !c.ok && c.name === 'Strategy feed readable' && ex?.market?.open === false;
+      const detail = waiting ? 'Market closed; candidate feed is stale/missing. It must refresh before another entry.' : c.detail;
+      return `<div class="lv-row"><div class="${waiting ? 'site-status-warn' : c.ok ? 'lv-pass' : 'lv-fail'}">${waiting ? 'WAIT' : c.ok ? 'PASS' : 'FAIL'} · ${esc(c.name)}</div><div class="subtle">${esc(detail)}</div></div>`;
+    }).join('') || '<p class="subtle">No checks available.</p>';
 
     const r = s.research;
     $('rg').textContent = `Market regime: ${r.regime.label} (${r.regime.score})` + (r.block ? ' — entries blocked' : r.bump ? ` — thresholds +${r.bump}` : '');
-    $('strategy').textContent = r.block ? r.block : r.strategy ? `Validated live-style signals: ${r.strategy.n} events, average ${r.strategy.mean >= 0 ? '+' : ''}${r.strategy.mean}% per trade after costs (t=${r.strategy.t}). Entries are only blocked if this becomes significantly negative.` : 'No validated strategy evidence yet.';
+    $('strategy').textContent = r.block ? r.block : r.strategy ? `Curated daily-proxy evidence: ${r.strategy.n} effective events, average modeled ${r.strategy.mean >= 0 ? '+' : ''}${r.strategy.mean}% per event after assumed costs (t=${r.strategy.t}). This is not live-account performance; the existing research gate can withhold entries.` : 'No validated strategy evidence yet.';
     $('t-ds').innerHTML = r.datasets.map(d => `<tr><td class="${d.status === 'used' ? 'lv-pass' : 'lv-fail'}">${esc(d.status)}</td><td><b>${esc(d.name)}</b><br><small>${esc(d.reason)}</small></td></tr>`).join('') || empty(2, 'No datasets.');
     $('t-rd').innerHTML = r.recent.length ? r.recent.map(x => `<tr><td><small>${esc((x.at || '').slice(11, 19))}</small></td><td><b>${esc(x.symbol || '')}</b></td><td><small>${esc(x.veto || x.why || (x.notes || []).join('; '))}</small></td></tr>`).join('') : empty(3, 'No candidate has been assessed yet.');
     $('t-lim').innerHTML = (s.limits || []).map(l => `<tr><td>${esc(l[0])}</td><td class="numeric"><b>${esc(l[1])}</b></td></tr>`).join('');

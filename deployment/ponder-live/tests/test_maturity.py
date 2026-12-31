@@ -209,3 +209,30 @@ class FractionalProtection(unittest.TestCase):
         self.assertEqual(self.f.submitted,[])
         self.assertIn('conflicting',self.e.c.read()['reason'])
 
+
+class CuratorClockProgress(unittest.TestCase):
+    def run_case(self,started,delay,observed_offset):
+        payload,cal=calendar(started);clock=[started]
+        days=cal.sessions[cal.index['2026-03-03']:cal.index['2026-03-10']+1]
+        class SlowBars:
+            data={'AAA':{d:dict(o=100,h=101,l=99,c=100) for d in days}}
+            errors=[]
+            observed_at={}
+            def load(self,*args):
+                clock[0]+=delay;self.observed_at['AAA']=started+observed_offset
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);(root/'research_data').mkdir()
+            (root/'research_data/shadow_setups.csv').write_text('timestamp,symbol,entry_price\n2026-03-03T15:00:00Z,AAA,100\n')
+            manifest=dataset.build(tmp,str(root/'out'),'','',bars=SlowBars(),now_fn=lambda:clock[0],calendar=cal)
+            with (root/'out/events.csv').open() as stream:row=next(csv.DictReader(stream))
+            return manifest,row
+    def test_real_fetch_after_build_start_keeps_original_observation_and_matures(self):
+        started=utc('2026-03-10T23:00:00Z');manifest,row=self.run_case(started,8,8)
+        self.assertEqual(manifest['events_matured'],1)
+        self.assertEqual(float(row['outcome_observed_at']),started+8)
+    def test_future_dated_price_cache_is_still_rejected(self):
+        manifest,row=self.run_case(utc('2026-03-10T23:00:00Z'),8,3600)
+        self.assertEqual(manifest['events_matured'],0)
+    def test_later_processing_does_not_make_prebuffer_prices_final(self):
+        manifest,row=self.run_case(utc('2026-03-10T21:59:55Z'),10,0)
+        self.assertEqual(manifest['events_matured'],0)
