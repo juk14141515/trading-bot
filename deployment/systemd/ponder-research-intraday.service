@@ -1,0 +1,31 @@
+[Unit]
+Description=Bounded GET-only minute bars for research, never orders
+After=network-online.target
+[Service]
+Type=oneshot
+User=ponder-market-watch
+Group=ponder-market-watch
+WorkingDirectory=/opt/ponder-strategy-expansion
+ExecStart=/usr/bin/python3 -I -B /opt/ponder-strategy-expansion/research_intraday.py
+EnvironmentFile=/etc/ponder-market-watch/feed.env
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+ReadWritePaths=/srv/ponder-research-intraday
+UMask=0027
+MemoryMax=128M
+CPUQuota=5%
+CPUWeight=10
+IOWeight=10
+Nice=15
+IOSchedulingClass=idle
+TasksMax=4
+TimeoutStartSec=45

@@ -1,0 +1,8 @@
+[Unit]
+Description=Bounded scheduled prospective all-family broad-market research (no network or execution)
+[Timer]
+OnBootSec=180
+OnUnitActiveSec=300
+AccuracySec=20
+[Install]
+WantedBy=timers.target

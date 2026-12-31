@@ -23,6 +23,7 @@ def register(app, report=Path('/srv/ponder-research-team/latest.json'),audit_roo
             from market_review import read_json
             value=read_json(Path('/srv/ponder-learning/latest.json'),500_000)
             value['fresh']=0<=time.time()-value['generated_at']<=3600
+            value['expanded_rankings']=read_json(Path('/srv/ponder-strategy-expansion/rankings.json'),2_000_000)
             value['generated_label']=time.strftime('%Y-%m-%d %H:%M UTC',time.gmtime(value['generated_at']))
         except (OSError,ValueError,TypeError):pass
         return render_template('learning_review.html',learning=value)
@@ -48,7 +49,12 @@ def register(app, report=Path('/srv/ponder-research-team/latest.json'),audit_roo
         if session.get('authenticated') is not True:return jsonify(error='Sign in required'),401
         if symbol is not None and not re.fullmatch(r'[A-Z][A-Z.]{0,9}',symbol):return jsonify(error='Invalid symbol'),400
         from market_review import summary,detail
-        try:value=detail(symbol) if symbol else summary()
+        try:
+            value=detail(symbol) if symbol else summary()
+            if symbol:
+                from market_review import read_json
+                try:value['expanded_research']=read_json(Path('/srv/ponder-strategy-expansion/symbols')/(symbol+'.json'),250_000)
+                except (OSError,ValueError,TypeError):value['expanded_research']={'status':'not_observed_in_expansion_yet'}
         except (OSError,ValueError,TypeError,KeyError,sqlite3.Error):
             return jsonify(status='unavailable',message='Completed candle history or review data is not available yet.',execution_enabled=False),503
         response=jsonify(value);response.headers['Cache-Control']='private, no-store';return response
@@ -165,6 +171,7 @@ def register(app, report=Path('/srv/ponder-research-team/latest.json'),audit_roo
                       (Path('/srv/ponder-market-watch/latest.json'),'broad_market.json'),
                       (Path('/srv/ponder-valuation/latest.json'),'valuation.json'),
                       (Path('/srv/ponder-learning/latest.json'),'learning.json'),
+                      (Path('/srv/ponder-strategy-expansion/latest.json'),'expansion.json'),
                       (Path('/srv/ponder-team-observations/live_fills.json'),'fill_observations.json'),
                       (Path('/srv/ponder-team-observations/paper_notifications.json'),'paper_notifications.json'),
                       (Path('/home/ubuntu/trading-bot/top_10_candidates_v2.json'),'candidates.json')])

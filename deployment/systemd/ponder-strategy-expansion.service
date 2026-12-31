@@ -1,0 +1,34 @@
+[Unit]
+Description=Prospective all-family broad-market research (no network or execution)
+After=network-online.target
+[Service]
+Type=oneshot
+User=ponder-team
+Group=ponder-team
+WorkingDirectory=/opt/ponder-strategy-expansion
+ExecStart=/usr/bin/python3 -I -B /opt/ponder-strategy-expansion/research_expansion_runner.py
+RuntimeDirectory=ponder-strategy-expansion
+BindReadOnlyPaths=-/home/ubuntu/trading-bot/research_review/observations.snapshot.sqlite3:/run/ponder-strategy-expansion/scanner.sqlite3
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+InaccessiblePaths=-/home/ubuntu/.ponder-live -/home/ubuntu/ponder-live/data/proxy.secret -/home/ubuntu/trading-bot/.env
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+ReadWritePaths=/srv/ponder-strategy-expansion
+UMask=0027
+MemoryMax=128M
+CPUQuota=5%
+CPUWeight=10
+IOWeight=10
+Nice=15
+IOSchedulingClass=idle
+TasksMax=4
+TimeoutStartSec=240

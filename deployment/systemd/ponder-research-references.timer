@@ -1,0 +1,8 @@
+[Unit]
+Description=Bounded scheduled public exchange classification and existing earnings-calendar metadata
+[Timer]
+OnBootSec=180
+OnUnitActiveSec=1800
+AccuracySec=20
+[Install]
+WantedBy=timers.target

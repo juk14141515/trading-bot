@@ -65,6 +65,13 @@ def company_news(rows,now):
     return sorted(accepted,key=lambda r:r['published_at'],reverse=True)[:8]
 
 
+def valid_ipo(value):
+    try:
+        parsed=datetime.strptime(value,'%Y-%m-%d').date()
+        return value if parsed.isoformat()==value and parsed.year>=1900 else None
+    except (TypeError,ValueError):return None
+
+
 def evidence(symbol,profile,payload,now):
     if not isinstance(profile,dict) or not isinstance(payload,dict):raise ValueError('Invalid vendor response')
     if profile.get('ticker') not in (None,symbol):raise ValueError('Company identity mismatch')
@@ -76,6 +83,7 @@ def evidence(symbol,profile,payload,now):
     return dict(symbol=symbol,observed_at=now,status='metrics_available' if any(v is not None for v in clean.values()) else 'unavailable',
                 company_name=str(profile.get('name',''))[:180],industry=str(profile.get('finnhubIndustry',''))[:100],
                 currency=str(profile.get('currency',''))[:12],metrics=clean,
+                ipo_date=valid_ipo(profile.get('ipo')),ipo_date_source='Finnhub profile2.ipo; vendor supplied',
                 market_cap_vendor_units=finite(profile.get('marketCapitalization')),
                 shares_outstanding_vendor_units=finite(profile.get('shareOutstanding')),
                 unit_note='Market-cap/share-count vendor unit conversion is not verified; no company-size classification inferred.',
@@ -116,13 +124,24 @@ def refresh(feed,store=STORE,watch=WATCH,now=None,batch=5):
     for cap in ('5','10','20','200'):
         for horizon in ('short','medium','long'):
             priority.extend(r['symbol'] for r in watch_report.get('price_bands',{}).get(cap,{}).get(horizon,[]))
-    priority.extend(p.stem for p in sorted((watch/'symbols').glob('*.json')))
-    candidates=[]
-    for symbol in dict.fromkeys(priority):
-        if not re.fullmatch(r'[A-Z][A-Z.]{0,9}',symbol):continue
+    all_symbols=sorted(p.stem for p in (watch/'symbols').glob('*.json') if re.fullmatch(r'[A-Z][A-Z.]{0,9}',p.stem))
+    try:rotation=json.loads((store/'rotation.json').read_text())
+    except (OSError,ValueError):rotation={}
+    cursor=int(rotation.get('cursor',0))%max(1,len(all_symbols))
+    def due(symbol):
+        if not re.fullmatch(r'[A-Z][A-Z.]{0,9}',symbol):return False
         path=store/'symbols'/(symbol+'.json')
-        old=json.loads(path.read_text()) if path.exists() else {}
-        if now-old.get('observed_at',0)>86400:candidates.append(symbol)
+        try:old=json.loads(path.read_text())
+        except (OSError,ValueError):old={}
+        return now-old.get('observed_at',0)>86400
+    # Reserve the majority of the existing five-company budget for fair rotation.
+    candidates=[s for s in dict.fromkeys(priority) if due(s)][:min(2,batch)]
+    examined=0
+    while examined<min(200,len(all_symbols)) and len(candidates)<batch:
+        symbol=all_symbols[(cursor+examined)%len(all_symbols)];examined+=1
+        if symbol not in candidates and due(symbol):candidates.append(symbol)
+    rotation['cursor']=(cursor+examined)%max(1,len(all_symbols))
+    rotation_path=store/'rotation.json';tmp=rotation_path.with_suffix('.tmp');tmp.write_text(json.dumps(rotation));tmp.chmod(0o644);tmp.replace(rotation_path)
     collected=[]
     for symbol in candidates[:batch]:
         try:
