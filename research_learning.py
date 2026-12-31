@@ -268,6 +268,8 @@ def run(root=ROOT,home=HOME,watch=review.WATCH,store=None,state=Path('/var/lib/p
             result['component_learning']=component_contracts()
             try:result['historical_setup_audit']=analyse(home,root,now)
             except (OSError,ValueError,KeyError,TypeError):result['historical_setup_audit']={'status':'unavailable','deployment_approved':False}
+            from strategy_followup import review as strategy_review
+            result['strategy_followup']=strategy_review(result['historical_setup_audit'],safe_read(Path('/srv/ponder-research-team/latest.json'),2_000_000),home,holding_now)
             result['analysis_cutoff_at']=now
             result['generated_at']=time.time() if live_clock else now
             # Preserve prior published conclusions instead of rewriting history.

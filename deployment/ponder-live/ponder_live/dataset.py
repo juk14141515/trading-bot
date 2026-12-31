@@ -287,6 +287,19 @@ def build(root, out_dir, key, secret, bars=None, now_fn=time.time, calendar=None
     start, end = first.isoformat(), datetime.fromtimestamp(now_fn(), timezone.utc).date().isoformat()
     b = bars or Bars(os.path.join(out_dir, 'bars'), key, secret, now_fn=now_fn)
     b.load(syms, start, end)
+    # A real data fetch can finish after the calendar's construction clock. Revalidate
+    # against trusted wall time after collection, never against timestamps in the cache.
+    # Each outcome still uses its original price observation time and full buffer.
+    if calendar is not None:
+        try:
+            calendar = Calendar(dict(schema=1, source='alpaca-calendar', fetched_at=calendar.fetched_at,
+                                     start=calendar.start, end=calendar.end,
+                                     sessions=list(calendar.records.values())), now_fn())
+            manifest['maturity'].update(completed_through=calendar.completed_through())
+        except MaturityError as error:
+            calendar = None
+            manifest['maturity'] = dict(schema=1, status='unavailable', reason=str(error))
+            manifest['warnings'].append('Exchange-calendar finality expired during collection: evidence withheld')
     manifest['warnings'] += b.errors
     sessions = calendar.sessions if calendar else []
     # One event per symbol-session; overlapping horizons remain dependent.
@@ -346,6 +359,8 @@ def build(root, out_dir, key, secret, bars=None, now_fn=time.time, calendar=None
     for fam, info in manifest['sources'].items():
         if 'error' not in info and 'events' not in info and info['rows']:
             info['note'] = 'every usable row duplicates a symbol-session already counted from another source'
+    manifest['analysis_started_at'] = manifest['built_at']
+    manifest['built_at'] = datetime.fromtimestamp(now_fn(), timezone.utc).isoformat(timespec='seconds')
     manifest['events_total'] = len(events)
     manifest['events_valid'] = sum(e['valid'] for e in events)
     manifest['events_matured'] = sum(1 for e in events if calendar and calendar.accepts(e))

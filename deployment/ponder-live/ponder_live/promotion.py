@@ -4,7 +4,7 @@ add it to data/promotion_approved.json yourself. If an approved family stops pas
 
 Tests use walk-forward holdout (the last 40% of events by time is never used to judge the first 60%), cluster the
 events by session date so correlated same-day signals count once, and check the result does not hinge on one symbol."""
-import csv, json, math, os, statistics, sys, time
+import csv, json, math, os, statistics, sys, time, io, hashlib
 from collections import defaultdict
 from .maturity import Calendar, MaturityError, FIELDS
 
@@ -12,11 +12,11 @@ CRITERIA = dict(min_events=150, min_holdout=60, min_holdout_sessions=25, min_hol
                 min_train_mean_pct=0.0, min_profit_factor=1.2, holdout_fraction=0.4)
 
 
-def _load(path, calendar=None, now_fn=time.time):
+def _load(path, calendar=None, now_fn=time.time, raw_bytes=None):
     calendar = calendar or Calendar.load(os.path.join(os.path.dirname(path), "calendar.json"), now_fn())
     rows = []
     try:
-        with open(path, newline='') as h:
+        with (io.StringIO(raw_bytes.decode('utf-8-sig')) if raw_bytes is not None else open(path, newline='')) as h:
             reader = csv.DictReader(h)
             if not set(FIELDS).issubset(reader.fieldnames or []):
                 raise MaturityError('Legacy research rows require a calendar-verified rebuild')
@@ -108,10 +108,13 @@ def evaluate_family(rows, C=CRITERIA):
 
 def evaluate(events_csv, out_path, approved_path, now=None, calendar=None):
     fam = defaultdict(list)
-    maturity_error = None
+    maturity_error = None; raw = b''
     try:
-        loaded = _load(events_csv, calendar=calendar)
-    except MaturityError as error:
+        with open(events_csv, 'rb') as stream:raw = stream.read(32_000_001)
+        if len(raw)>32_000_000:raise MaturityError('Promotion input exceeds size bound')
+        calendar = calendar or Calendar.load(os.path.join(os.path.dirname(events_csv),'calendar.json'),time.time())
+        loaded = _load(events_csv, calendar=calendar, raw_bytes=raw)
+    except (MaturityError,OSError,UnicodeError) as error:
         loaded, maturity_error = [], str(error)
     for r in loaded:
         fam[r[3]].append(r)
@@ -130,7 +133,8 @@ def evaluate(events_csv, out_path, approved_path, now=None, calendar=None):
     for f in approved - set(out):
         out[f] = dict(status='REVOKED', failed=['approved but no data'], events=0)
     res = dict(generated_at=now or time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), criteria=CRITERIA, families=out,
-               maturity_error=maturity_error,
+               maturity_error=maturity_error, source_sha256=hashlib.sha256(raw).hexdigest() if raw else None,
+               calendar_digest=calendar.digest if calendar is not None else None,
                note='Report only. Nothing here changes live trading. Approval is recorded by you in promotion_approved.json.')
     tmp = out_path + '.tmp'
     with open(tmp, 'w') as h:
