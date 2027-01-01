@@ -57,8 +57,11 @@ def news_view(topic='all',now=None):
         if topic!='all' and topic not in row.get('topics',[]):continue
         row=dict(row);row['published_label']=datetime.fromtimestamp(row['datetime']).strftime('%b %d · %H:%M UTC')
         row['age_minutes']=int((now-row['datetime'])//60);rows.append(row)
-    return {'report':report,'rows':rows,'topic':topic,'topics':TOPICS,'live_channels':LIVE_CHANNELS,
-            'fresh':fresh(report.get('updated_at'),now,900)}
+    from regime_inputs import news_input
+    gate_news=news_input(now=now)
+    gate_news={k:v for k,v in gate_news.items() if k!='items'}
+    return {'gate_news':gate_news,'report':report,'rows':rows,'topic':topic,'topics':TOPICS,'live_channels':LIVE_CHANNELS,
+            'fresh':not report.get('budget_exhausted') and fresh(report.get('updated_at'),now,900) and report.get('validated_feeds',0)>0}
 
 def register(app):
     @app.after_request

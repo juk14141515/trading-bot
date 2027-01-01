@@ -73,7 +73,7 @@ def observe(inputs,output):
             'paper_notifications.json':('paused','scope','changed_at','live_alerts_unchanged')}
     fields['scanner.json']=('updated_at','symbols_attempted','discovered_symbols','candidates_published')
     for name,allowed in fields.items():
-        data=read_json(Path(inputs)/name,2_000_000 if name=='calendar.json' else 65536)
+        data=read_json(Path(inputs)/name,2_000_000 if name=='calendar.json' else 500_000 if name=='news.json' else 65536)
         if name=='news.json':data=merge_news(data,read_json(Path(inputs)/'expanded_news.json',500_000),time.time())
         save(Path(output)/name,{key:data[key] for key in allowed if key in data})
     save(Path(output)/'live_fills.json',fill_observations(inputs,time.time()))

@@ -1,0 +1,25 @@
+[Unit]
+Description=Publish validated existing market-regime inputs (no network or orders)
+[Service]
+Type=oneshot
+User=ubuntu
+WorkingDirectory=/opt/ponder-regime-inputs
+ExecStart=/usr/bin/python3 -I -B /opt/ponder-regime-inputs/regime_inputs_runner.py
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateNetwork=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX
+CapabilityBoundingSet=
+InaccessiblePaths=-/home/ubuntu/.ponder-live -/home/ubuntu/.ssh -/home/ubuntu/.aws -/home/ubuntu/trading-bot/.env -/home/ubuntu/ponder-live/data/web.env -/home/ubuntu/ponder-live/data/proxy.secret -/etc/ponder-transition
+ReadWritePaths=/home/ubuntu/trading-bot/static/research
+UMask=0022
+MemoryMax=96M
+CPUQuota=5%
+CPUWeight=10
+IOWeight=10
+Nice=15
+TasksMax=4
+TimeoutStartSec=60

@@ -1,5 +1,6 @@
 import json
-from datetime import datetime, timedelta
+import time
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pandas as pd
@@ -21,13 +22,13 @@ def flatten(df):
 
 
 def analyze_symbol(symbol):
-    end = datetime.now()
+    end = datetime.now(timezone.utc)
     start = end - timedelta(days=DAYS_BACK)
 
     df = yf.download(
         symbol,
         start=start.strftime("%Y-%m-%d"),
-        end=end.strftime("%Y-%m-%d"),
+        end=end,
         interval=INTERVAL,
         progress=False,
         auto_adjust=True,
@@ -93,6 +94,7 @@ def analyze_symbol(symbol):
 
     return {
         "symbol": symbol,
+        "observed_at":time.time(),"bar_at":df.index[-1].isoformat(),
         "price": round(price, 2),
         "sell_pressure": sell_pressure,
         "verdict": verdict,

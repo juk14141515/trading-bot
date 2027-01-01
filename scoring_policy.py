@@ -59,7 +59,7 @@ def policy(home,root):
                 'technical_weights':formula,'base_limits':values,'approved_score_override':review.read_json(home/'data/score_floor.json') if (home/'data/score_floor.json').exists() else None,
                 'base_entry_checks':['Allowed entry zone','Final and entry score floors','Fresh scanner feed and broker trade','Tradable active asset','Price drift at most 0.5%','Cash-only sizing and all risk limits','Market stress, regime and historical-evidence vetoes','Recognized orders and exact broker stop coverage'],
                 'news_direct_in_final_score':False,'valuation_direct_in_final_score':False,
-                'broad_news_can_affect_regime':True,'regime_note':'The legacy broad news-impact heuristic can change regime; the expanded headline collector is not automatically a per-stock live catalyst score.',
+                'broad_news_can_affect_regime':True,'regime_note':'The existing broad news-impact heuristic uses validated Finnhub General publication times and dated market context. Missing inputs use the disclosed Neutral 45 fallback; expanded RSS headlines remain research-only.',
                 'audited_raw_score_ceilings':{'healthy_entry':88.5 if entry_rules_verified else None,'pullback_entry':84.5 if entry_rules_verified else None,'entry_rules_verified':entry_rules_verified,'scope':'Audited current entry/trend branches, not a probability scale. Source changes require re-audit.'},
                 'entry_score_definitions':[{'label':'Pullback','score':90,'rule':'More than 1% and less than 4% below SMA5, above SMA20'},
                     {'label':'Healthy','score':75,'rule':'Between -1% and +2.5% of SMA5, above SMA20'},

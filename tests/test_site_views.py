@@ -39,3 +39,10 @@ class SiteViews(unittest.TestCase):
         q=next(row for row in r['watch'] if row['symbol']=='IONQ');self.assertEqual(q['change_pct'],25)
         absent=next(row for row in r['watch'] if row['symbol']=='CRWD');self.assertFalse(absent['fresh']);self.assertIsNone(absent['change_pct'])
         self.assertFalse(r['affects_live_candidates']);self.assertFalse(r['execution_enabled'])
+
+    def test_budget_paused_rss_never_reports_current(self):
+        now=time.time();p=self.root/'news.json';p.write_text(json.dumps({'updated_at':now,'validated_feeds':13,'budget_exhausted':True}))
+        self.auth()
+        with patch.object(site,'NEWS',p):
+            value=site.news_view(now=now);self.assertFalse(value['fresh'])
+            r=self.client.get('/command/news');self.assertIn('RSS collection paused'.encode(),r.data);self.assertNotIn(b'Collector current',r.data)

@@ -1,0 +1,8 @@
+[Unit]
+Description=Refresh validated regime inputs every three minutes
+[Timer]
+OnBootSec=120
+OnUnitInactiveSec=180
+AccuracySec=10
+[Install]
+WantedBy=timers.target
