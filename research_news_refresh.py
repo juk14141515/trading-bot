@@ -1,4 +1,4 @@
-"""Refresh existing Finnhub news for research; never touches bot inputs or settings."""
+"""Publish existing Finnhub metadata for research and the validated legacy regime; no orders or settings."""
 import json
 import os
 from pathlib import Path
@@ -12,6 +12,7 @@ from email.utils import parsedate_to_datetime
 from urllib.error import HTTPError
 from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, HTTPRedirectHandler, ProxyHandler, build_opener
+from news_terms import derive as legacy_terms
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -55,6 +56,7 @@ def importance(row, now):
 
 
 def refresh_multiple(path, key, opener=None, now=None):
+    live_clock=now is None
     now=time.time() if now is None else now
     opener=opener or build_opener(ProxyHandler({}),NoRedirect())
     sources=[('finnhub_'+category,'https://finnhub.io/api/v1/news?'+urlencode({'category':category}), 'json')
@@ -69,17 +71,35 @@ def refresh_multiple(path, key, opener=None, now=None):
             if kind=='json':headers['X-Finnhub-Token']=key
             with opener.open(Request(url,headers=headers),timeout=8) as response:raw=response.read(2_000_001)
             if len(raw)>2_000_000:raise ValueError('Oversized response')
-            rows=sanitize(json.loads(raw) if kind=='json' else parse_rss(raw,source),now)
-            result.update(status='current' if rows else 'no_current_headlines',accepted=len(rows))
-            return result,rows
+            observed=time.time() if live_clock else now
+            original=json.loads(raw) if kind=='json' else parse_rss(raw,source)
+            rows=sanitize(original,observed)
+            signals={}
+            if source=='finnhub_general':
+                for item in original[:200]:
+                    if not isinstance(item,dict) or not isinstance(item.get('headline'),str):continue
+                    identity=(item.get('url'),item.get('datetime'),' '.join(item['headline'].split())[:240])
+                    signals.setdefault(identity,legacy_terms(item['headline'],item.get('summary',''),item.get('related','')))
+            rows=[dict(row,**({'legacy_signal':signals[(row['url'],row['datetime'],row['headline'])]} if source=='finnhub_general' and (row['url'],row['datetime'],row['headline']) in signals else {})) for row in rows]
+            result.update(fetched_at=observed,status='current' if rows else 'no_current_headlines' if original==[] else 'no_valid_headlines',accepted=len(rows))
+            return result,[dict(row,feed_ids=[source],provider_observed_at=observed) for row in rows]
         except (OSError,ValueError,TypeError,ET.ParseError) as error:
             result['failure_code']='FEED_AUTH_REJECTED' if isinstance(error,HTTPError) and error.code in (401,403) else 'FEED_COLLECTION_UNAVAILABLE'
             return result,[]
     with ThreadPoolExecutor(max_workers=3) as pool:results=list(pool.map(collect,sources))
     # Reapply age checks and URL dedup across feeds. Syndication is not independent corroboration.
-    rows=sanitize([row for _,batch in results for row in batch],now)
-    report=dict(updated_at=now,status='current' if rows else 'no_current_headlines',
-                provider='existing_finnhub_and_free_official_rss',news=[importance(row,now) for row in rows],
+    by_url={}
+    for _,batch in results:
+        for row in batch:
+            old=by_url.get(row['url'])
+            if old is None or row['datetime']>old['datetime']:by_url[row['url']]=dict(row)
+            elif row['datetime']==old['datetime'] and row['headline']==old['headline']:
+                old['feed_ids']=sorted(set(old['feed_ids']+row['feed_ids']))
+    published=time.time() if live_clock else now
+    rows=sorted(by_url.values(),key=lambda row:row['datetime'],reverse=True)[:30]
+    report=dict(updated_at=published,news_schema=2,status='current' if rows else 'no_current_headlines',
+                provider='existing_finnhub_and_free_official_rss',news=[importance(row,published) for row in rows],
+                news_by_feed={status['source']:[importance(row,published) for row in batch] for status,batch in results},
                 sources=[status for status,_ in results],coverage_note='General, FX and merger reporting plus US/EU central-bank releases; not complete worldwide breaking-news coverage.',
                 execution_enabled=False)
     path.parent.mkdir(parents=True,exist_ok=True)

@@ -33,7 +33,7 @@ def issue(key,title,priority,evidence,next_step,link,kind='operational'):
 
 def collect(now,paths=None):
     defaults={'broad_market':Path('/srv/ponder-market-watch/latest.json'),'engine':Path('/srv/ponder-team-observations/health.json'),'control':Path('/home/ubuntu/ponder-live/data/control.json'),
-      'team':Path('/srv/ponder-research-team/latest.json'),'news':Path('/srv/ponder-evidence-sources/latest.json'),
+      'regime':Path('/home/ubuntu/trading-bot/static/research/market_regime_filter_latest.json'),'team':Path('/srv/ponder-research-team/latest.json'),'news':Path('/srv/ponder-evidence-sources/latest.json'),
       'learning':Path('/srv/ponder-learning/latest.json'),'expansion':Path('/srv/ponder-strategy-expansion/latest.json'),
       'nominations':Path('/srv/ponder-research-nominations/latest.json'),'security':Path('/srv/ponder-team-observations/security.json')}
     paths=defaults if paths is None else paths;values={k:read(p) for k,p in paths.items()};sources={}
@@ -64,6 +64,13 @@ def collect(now,paths=None):
           'Status '+str(feed.get('status'))+'; '+str(feed.get('failure_code') or 'Collection/freshness needs verification'),
           'Check the existing endpoint and timestamps. Unavailable sources must not count as corroboration.','/command/news','data'))
     source('news',news.get('updated_at'),1800,rows,valid=news.get('version') in (1,2) and bool(news.get('sources')))
+    if 'regime' in values:
+        regime=values['regime'];rows=[]
+        if regime.get('inputs_ready') is not True:
+            rows.append(issue('validated_inputs','Live regime inputs need verification',1,
+              'News: '+str(regime.get('news_input',{}).get('status'))+'; market: '+str(regime.get('market_input',{}).get('status')),
+              'Restore original provider and market timestamps. Neutral 45 is an unavailable-data fallback, not proof of no news risk.','/command/news','data'))
+        source('regime',regime.get('generated_at'),600,rows,valid=regime.get('version')=='validated-inputs-v1' and type(regime.get('inputs_ready')) is bool)
     learning=values.get('learning',{});rows=[]
     for family in learning.get('strategy_followup',{}).get('rows',[])[:20]:
         if family.get('formal_status') not in ('WATCH','REJECTED','INSUFFICIENT'):continue
